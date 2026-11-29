@@ -5622,3 +5622,69 @@ Intake clean: session-30 log 5,469 lines / 386 headings / sha256 ae751c1f... (fi
   27 Nov on plan. Tutor slips: "Session 13 theory Q&A" flagged as a placeholder although the block
   exists; "^### Phase 7" expected count 3 vs 4. Commits e6d57ee, deb4d9a, 54b4e24, 04ca902,
   d3443fc. Bench Map v275 -> v280.
+### Session 31 intake (2026-11-27 18:51)
+learning_log.md attached = the session-31 file: 5,624 lines, LF only (0 CR), newline at EOF, sha256
+  a92ca20de3a827cb3d572835d7e733c007418822f1c56fa2ccae044bb80087e2, md5 908792be4a06550cadeeab0bb35410fa;
+  394 "###" headings, all at column 1 (0 indented), no duplicates; "^### Session 30" 3 (intake,
+  end, summary = last block, once); "^### 7.2" 3; "^### Phase 7" 4; first 5,596 lines = GitHub
+  d3443fc (392 headings, tutor clone 18:51).
+Sources = image 7.1 (md5): .c 534 CRLF d8bb234163267cb121298276f8b8c56d, .S 150 CRLF
+  80597389d9e13023d4ce6099ece1e29c, .ld 45 CRLF 83f60f7ff0b472dccfacf54545d00f1c, FreeRTOSConfig.h
+  84 LF 7d9e1b3f81ece5b8cca051d0d1811667; repo copies identical after CRLF -> LF; tools/mb_master.py
+  sha256 4c73c3a1... = repo.
+User (22:38): sha256 a92ca20d... + 394 in the project folder; commit 44836d3 "log: session 30 end +
+  summary" pushed (d3443fc..44836d3), git status clean; Breakpoints view empty, terminated session
+  removed. Bench Map v280 -> v281.
+### 8.0 issued — session 31, 2026-11-27 22:38
+Sources opened (pdftotext, PDF page = printed page): RM ch. 52 FlexCAN p.1962 (CAN0 + CAN1, 10 Mbps
+  max), 52.3.1.1.1 Freeze mode p.1966-1967 (requested by MCR[HALT] OR "when the chip is put into
+  Debug mode", needs MCR[FRZ] 1; TX recessive, RX ignored; ECR writable), 52.3.2 transmission
+  p.1969-1970 (ID, payload, then CS word last; CODE Ch = send), 52.3.4 receive p.1973 (ID, then
+  EMPTY 0100b; service = read CS, check BUSY, read, clear IFLAG, read TIMER to unlock), 52.3.8.3 lock
+  p.1981 (reading an RX MB CS word locks it), 52.3.11.7 bit timing p.1996-2001 (Tq = (PRESDIV+1) /
+  fCANCLK; CTRL1 TSEG1 = PROPSEG+PSEG1+2 = 2-16 Tq, TSEG2 = PSEG2+1 = 2-8 Tq, IPT 2, bit 8-25 Tq;
+  Table 406 p.2001 Bosch ranges), 52.3.12.1 clock domains p.2006-2007 (bus clock > PE clock; "1:1
+  ratio ... is not allowed"; Table 411 min 16 peripheral clocks per bit; PE clock >= 8 x bit rate),
+  52.3.13 reset p.2010 (MDIS 0 -> automatic Freeze), 52.5.1 init sequence p.2015-2016, 52.6.1
+  p.2016 (invalid access -> bus error; initialise all FlexCAN memory + masks before reading RAM
+  registers), memory map p.2018-2019 (CAN1 400D_8000h; MCR D890_000Fh, CTRL1 0, ECR 1Ch, ESR1 20h,
+  IMASK1 28h, IFLAG1 30h, CTRL2 34h, CBT 50h, RXIMRn 880h + 4n), MCR p.2020-2026 (MDIS 31, FRZ 30,
+  RFEN 29, HALT 28, NOTRDY 27, SOFTRST 25, FRZACK 24, LPMACK 20, SRXDIS 17, IRMQ 16, AEN 12, FDEN 11,
+  MAXMB 6:0), CTRL1 p.2026-2030 (PRESDIV 31:24, RJW 23:22, PSEG1 21:19, PSEG2 18:16, BOFFMSK 15,
+  ERRMSK 14, bit 13 reserved, LPB 12, SMP 7, BOFFREC 6, LBUF 4, LOM 3, PROPSEG 2:0), ECR p.2035-2036
+  (single node: ACK errors raise TXERRCNT until Error Passive, "The chip never goes into the Bus
+  Off state"), ESR1 p.2036-2043 (error flags clear on read; FLTCONF 5:4 00 active / 01 passive /
+  1x bus off; SYNCH 18, IDLE 7, TX 6, RX 3), IFLAG1 p.2045-2046 (W1C), RXIMR p.2059-2060 (Freeze
+  only, reset u), MB structure p.2097-2103 (CS: CODE 27:24, SRR 22, IDE 21, RTR 20, DLC 19:16,
+  TIMESTAMP 15:0; ID std 28:18; data byte 0 = bits 31:24 of word 8h; RX codes INACTIVE 0000 /
+  EMPTY 0100 / FULL 0010 / OVERRUN 0110; TX INACTIVE 1000 / DATA 1100), Table 429 (8-byte MBs at
+  80h + 10h x n). SoC: RM Table 15 p.34 (CAN1 = vector 79, IRQ 63, NVIC n 1, IPR 15); Table 21
+  p.53 (CAN1 400D_8000); SYSCON 14.4.1.8 PRESETCTRL2 108h p.256-257 (bit 15 FLEXCAN1_RST, reset 0),
+  14.4.1.14 AHBCLKCTRL2 208h p.269-271 (bit 15 FLEXCAN1), SET 220h-22Ch / CLR 140h-14Ch (p.241-243),
+  14.4.1.53 FLEXCAN1CLKSEL 5A8h p.314-315 (011b FRO_HF; reset 111b none), 14.4.1.54 FLEXCAN1CLKDIV
+  5ACh p.315-316 (UNSTAB 31, HALT 30, RESET 29, DIV 7:0; reset 4000_0000h); 24.3.18 Fig 84 p.769;
+  Table 64 p.112 (P4_15 ALT11 CAN1_RXD, P4_16 ALT11 CAN1_TXD; analog pins). Board: UM12041 2.4
+  p.16-17 (only CAN1; Table 14 J13 1 P5V0, 2 CAN1_H, 3 GND, 4 CAN1_L); schematic sheet 11
+  SENSOR_CAN_QSPI: R184 62 ohm + R189 62 ohm in series CAN1_H-CAN1_L (split termination, midpoint
+  C105 0.01 uF DNP) -> FRDM side IS terminated (124 ohm); U11 TJA1057GTK/3Z pin 8 S pulled to GND
+  by R185 100k (pull-up R181 10k DNP; not MCU-driven), VCC = P5V0 via R179, VIO = VDD_BOARD via
+  R180; J13 pin 1 = P5V0 via R182 0 ohm (do not wire to the BeaglePlay); D14 NUP2105L ESD.
+  Doc discrepancy: Table 414 p.2012 lists MCR "Bus error" in Normal/Freeze/Low-power, the memory map
+  p.2018 lists MCR RW (open; 8.1 will read MCR).
+Decisions issued (tutor): D1 CAN1 at Secure alias 0x500D_8000, P4_16 TXD / P4_15 RXD ALT11 (PCR16
+  0x5011_A0C0 MUX 1011b; PCR15 0x5011_A0BC MUX 1011b + IBE); D2 AHBCLKCTRLSET2 0x5000_0228 bit 15,
+  PRESETCTRLCLR2 0x5000_0148 bit 15, FLEXCAN1CLKSEL 0x5000_05A8 = 011b (FRO_HF 48 MHz), FLEXCAN1CLKDIV
+  0x5000_05AC DIV from Q1 (released last); D3 Classical CAN 2.0B only (FDEN 0, CBT BTF 0, CTRL1
+  timing), standard IDs, DLC 8; D4 MAXMB 1: MB0 TX at +0x80, MB1 RX at +0x90, ID 0x123 both, IRMQ 1
+  + RXIMR1 (all other MB CS words INACTIVE, all RXIMR + RXMGMASK/RX14MASK/RX15MASK/RXFGMASK written);
+  D5 500 kbit/s from CTRL1 (Q2); D6 polled task_can on the FreeRTOS image 7.1 (Modbus kept), IRQ 63
+  not enabled in 8.1; D7 init order RM 52.5.1 (clear MDIS -> Freeze -> MCR -> CTRL1 -> MBs -> RXIMR
+  -> HALT 0 -> wait FRZACK 0 / NOTRDY 0); D8 FRZ stays 1; D9 8.1 = CTRL1.LPB 1 internal loopback,
+  proof = MB1 FULL with the sent ID/data, IFLAG1 bits 0 and 1, ECR 0, CYCCNT TX->RX. GDB rule (new):
+  never read ESR1 from GDB unless the step asks (error flags clear on read, p.2037); a GDB read of an
+  RX MB CS word locks it (p.1981, inference for DAP reads).
+Questions: Q1 FLEXCAN1CLKDIV DIV, fCANCLK, clocks-per-bit check; Q2 PRESDIV/PROPSEG/PSEG1/PSEG2/RJW
+  for 500 kbit/s nearest 87.5 % inside CTRL1 + Table 406, Tq/bit, sample point %, CTRL1 word with
+  LPB 1 + back-decode; Q3 MB0 CS/ID, data word for bytes 11 22 33 44, MB1 CS/ID, RXIMR1, write order;
+  Q4 (a) GDB halt with FRZ 1 during 8.2, (b) FRDM transmitting alone: FLTCONF + TXERRCNT end values,
+  bus off or not, vs the July BeaglePlay note "alone -> bus-off".
