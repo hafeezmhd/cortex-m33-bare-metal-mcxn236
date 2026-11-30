@@ -5688,3 +5688,37 @@ Questions: Q1 FLEXCAN1CLKDIV DIV, fCANCLK, clocks-per-bit check; Q2 PRESDIV/PROP
   LPB 1 + back-decode; Q3 MB0 CS/ID, data word for bytes 11 22 33 44, MB1 CS/ID, RXIMR1, write order;
   Q4 (a) GDB halt with FRZ 1 during 8.2, (b) FRDM transmitting alone: FLTCONF + TXERRCNT end values,
   bus off or not, vs the July BeaglePlay note "alone -> bus-off".
+### 8.0 graded — session 31, 2026-11-30 18:56
+First answer message (18:44): Q1 complete; Q2, Q3, Q4(a) sent as methods without values (text
+  read as another tool's coaching notes: "How I'd do it", "I don't know the scenario"); Q3 said
+  "DLC 4 here" against D3 (DLC 8) — flagged in the check round (18:44 reply) with the items owed.
+Second message (18:56, attachment): Q2 candidate table, Q3 words, Q4(a), Q4(b) FLTCONF.
+Q1 1/1: DIV 1 -> /2 -> fCANCLK 24 MHz (p.315); p.2006 "1:1 ratio ... is not allowed" + bus clock
+  must be greater (48:24); Table 411 96 >= 16 (16-MB row used for 2 MBs labelled inference); p.2007
+  minimum 8 Tq per bit, 24 MHz >= 8 x 500 kHz.
+Q2 1/1: candidate table (24 MHz, 48 CANCLK per bit): PRESDIV 1 24 Tq 15+8 only 66.67 %; PRESDIV 2
+  16 Tq 11+4 ... 8+7, 75 % best (87.5 % 13+2 and 81.25 % 12+3 fail Table 406); PRESDIV 3 12 Tq
+  9+2 83.33 % ... ; PRESDIV 5 8 Tq 5+2 75 %. Tutor re-checked every row against Table 406 p.2001 and
+  the CTRL1 TSEG1 <= 16 limit: all right. Chosen PRESDIV 3, RJW 1 (2 Tq, row TS2 2 "1 to 2"), PSEG1
+  4 (5 Tq), PSEG2 1 (2 Tq = IPT, p.1999), PROPSEG 3 (4 Tq), LPB 1, SMP 0, BOFFREC 0 (automatic
+  recovery, p.2029), LOM 0 -> CTRL1 0x0361_1003, back-decoded; Equation 24 p.2001: 2 x 4 x 12 = 96 =
+  Q1. Sample point 83.33 % = 10/12. Note: the 25-Tq upper bound is p.1999 (8 ... 25 time quanta),
+  not p.2007.
+Q3 0.85/1: MB0 CS 0x0C44_0000 ❌ — DLC 4 kept after the flag; D3/Q3 = DLC 8 -> 0x0C48_0000 (SRR 1,
+  allowed: Table 425 p.2101 "Write 1 to SRR for transmission", cited as Table 422 p.2098 = wrong
+  table/page); MB0 ID 0x048C_0000 ✅; data at +0x8 0x1122_3344 (byte 0 = bits 31:24) ✅; MB1 CS
+  0x0400_0000 EMPTY ✅; MB1 ID 0x048C_0000 ✅; RXIMR1 0x1FFC_0000 + EACEN 0 (p.2050: IDE always
+  compared, RTR never) ✅; write order Freeze init (unused CS INACTIVE, MB0 TX INACTIVE 0x0800_0000,
+  MB1 ID then CS EMPTY, RXIMR1, HALT 0 -> FRZACK 0) + transmit p.1969-1970 (IFLAG -> ID -> payload
+  -> CS last) ✅.
+Q4 0.9/1: (a) ✅ debug halt with FRZ 1 requests Freeze (p.1966 "or when the chip is put into Debug
+  mode"); node ignores RX, TX recessive, prescaler stopped (p.1967 steps 3-4), resyncs on 11
+  recessive bits after exit; GDB-halt = chip Debug mode labelled inference with a test idea.
+  (b) FLTCONF 01b Error Passive (ESR1 p.2043), TXERRCNT 128, never Bus Off (ECR p.2035 quoted), +8
+  per ACK error labelled ISO 11898-1 (not in our docs) ✅; comparison with the July BeaglePlay note
+  "alone -> bus-off" not made (-0.1).
+8.0 TOTAL 3.75/4 (first message alone would have been ~1.6/4).
+Open question (new): the July 2026 BeaglePlay MCAN0 "alone -> bus-off" contradicts the single-node
+  ECR rule on p.2035 (ACK errors stop counting at Error Passive) — that bus-off needed bit/stuff
+  errors (wiring, transceiver mode, missing termination — inference); test in 8.3 with FRDM alone.
+For 8.1 (tutor): CTRL1 = 0x0361_1003 (LPB 1); MB0 CS 0x0C48_0000 (DLC 8); FLEXCAN1CLKDIV DIV 1.
