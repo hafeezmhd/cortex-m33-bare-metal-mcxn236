@@ -5844,3 +5844,57 @@ Sources = image 8.1: frdmmcxn236_m33_scratch.c 715 lines CRLF md5 950e1683f6a481
 GitHub: HEAD 0186dcf "log: 8.1 locked, measured + graded (loopback PASS)", 401 headings -> the session-31 end blocks are not yet
   committed. Owed: commit "log: session 31 end + summary" (expect 403), then this block (expect 404).
 Bench Map v287 -> v288 (intake result). Open: Breakpoints view empty?, debug session left?, decision A (8.2 real bus) or B (close Phase 8 at 8.1).
+
+### 8.2 issued — session 32, 2026-12-02 17:34
+Decision (user 17:34 "your recommendation"): A = 8.2 real bus now, cutoff 3 Dec 12:00 (not passing by then -> B: Phase 8
+  self-test + Field Guide, P.6 same afternoon). GitHub 2e3392e (404 headings), status clean, Breakpoints empty, no session left.
+Design (tutor draft, from 8.0 D1-D9 + RM opened this session with pdftotext):
+  E1 CTRL1 0x0361_0003 = 8.0 timing with LPB 0. RM p.2028 LPB: in Loopback "The RX CAN input pin is ignored and the TX CAN
+     output goes to the recessive state" -> the real bus needs LPB 0.
+  E2 MCR SRXDIS 1 (RM p.2024: "frames transmitted by the module are not stored in any MB"; Freeze-only write) -> set in the
+     can1_init step-1 RMW (was cleared in 8.1).
+  E3 TX ID 0x123 from MB0 (FRDM -> BeaglePlay); MB1 RX ID 0x321 (BeaglePlay -> FRDM), RXIMR1 0x1FFC_0000 unchanged.
+  E4 task_can every 500 ms: launch only when the previous frame's IFLAG1 bit 0 was seen (pending flag; a launched MB0 is
+     never rewritten while FlexCAN retries it); W1C bit 0 only (an unread MB1 flag survives); poll bit 0 up to 10 ms ->
+     g_can_tx_ok / g_can_timeout; if IFLAG1 bit 1 -> service MB1 (CS until BUSY 0, ID, data, W1C bit 1, TIMER read)
+     -> g_can_rx, CODE 0110 -> g_can_rx_ovr; g_can_tx_cs, g_can_ecr each loop. g_can_bad removed.
+Files: frdmmcxn236_m33_scratch.c 730 lines CRLF, sha256 31add7ec904e36bd47aa2318b90c288ce0a81666aaba94157784951da3dc8727,
+  md5 12b1277d24ecd5e7db54b2d4c6bd9632 (8.1 715 + header 3, macros +4, globals +1, can1_init RMW, task_can rewritten).
+  Lines: SRXDIS 149, CTRL1_500K 152, CAN_TX_ID 159, CAN_RX_ID 160, CAN_CS_CODE 161, g_can_tx_ok 204, g_can_rx_ovr 206,
+  MCR RMW 585, CTRL1 write 587, MB1 ID 589, task_can 606, launch 622-628, tx_ok 639, rx_ovr 659, vTaskDelay 663, main 667,
+  can1_init() 709, vTaskStartScheduler 726.
+Tutor trial build: clang 18.1.3 --target=thumbv8m.main-none-eabihf (GCC not in the sandbox), kernel from the repo, ld.lld
+  -T m33_scratch.ld --gc-sections --sort-section=alignment in the IDE object order: 0 errors, 2 warnings (clang ignores
+  GCC's optimize attribute on memset/memcpy); clang text 12596 / data 8 / bss 4836 (NOT the IDE's numbers).
+  Host check: 0x0361_0003 -> PRESDIV 3, RJW 1, PSEG1 4, PSEG2 1, LPB 0, PROPSEG 3; 0x321 << 18 = 0x0C84_0000; 0x123 << 18 = 0x048C_0000.
+Bench: J13 pin 2 CAN1_H, pin 4 CAN1_L, pin 3 GND only (pin 1 = P5V0, never wired); 120 ohm at the BeaglePlay end only
+  (FRDM end = R184 + R189 split, 124 ohm). BeaglePlay: ip link set can0 type can bitrate 500000; ip -details link show can0.
+Questions (one message): Q1 SRXDIS/LPB; Q2 sample-point offset vs RJW; Q3 Freeze-on-halt prediction method. Then R1-R8 locked before Build.
+
+### 8.2 reasoning Q1-Q3 graded — session 32, 2026-12-03 00:16
+Answers received 00:16 (attachment). Tutor checked every quote/section against pdftotext of RM p.1960-2110.
+Q1 1/2 — content right: with MB1 = 0x321 and RXIMR1 0x1FFC_0000 our 0x123 frame matches no MB, so SRXDIS changes
+  nothing; SRXDIS matters when an RX MB ID/mask covers our own TX ID; LPB 1 -> TX pin recessive, RX pin ignored ->
+  candump empty. BUT both "quotes" are not the RM text: p.2024 reads "Determines whether FlexCAN can receive frames
+  transmitted by itself. If 1, frames transmitted by the module are not stored in any MB, regardless of whether the MB is
+  programmed with an ID that matches the transmitted frame. No interrupt flag or interrupt signal is generated due to the
+  frame reception."; p.2028 reads "Configures FlexCAN to operate in Loopback mode. ... The RX CAN input pin is ignored and the
+  TX CAN output goes to the recessive state (logic 1)." ("This bit defines whether ..." / "Loop Back mode" do not occur in
+  the RM.) Section numbers wrong: the registers are in 52.6.2.n (52.6.2.1 = CAN memory map p.2018), not 52.6.1.2/52.6.1.3.
+Q2 3/4 — values right: Tq 166.67 ns, RJW 2 Tq (333.33 ns), FRDM SP 1666.67 ns (10 Tq), offset 83.33 ns = 0.5 Tq, fits.
+  Misses: decoded 0x0361_1003 (8.1 value) instead of the asked 0x0361_0003 (timing fields equal, LPB differs); cited
+  "frdmmcxn236_m33_scratch_2.c line 134" ("_2" name; the macro is line 152 in 8.2, 149 in 8.1); 52.3.11.7 is
+  "Protocol timing" p.1996 (not "Resynchronization"); no page.
+  TUTOR CORRECTION (question framing): RJW limits how far a node shifts its OWN bit timing on a resync edge to absorb clock
+  drift/phase error; a sample-point difference between two nodes is not a phase error RJW absorbs. Both nodes hard-sync on
+  SOF and resync on recessive->dominant edges; each samples at its own point. What matters is that both sample points lie
+  after the propagation segment and before the next edge (both do at 1666.7 / 1750 ns of 2000 ns). The user's parenthesis
+  ("samples the exact same bit value") already said this.
+Q3 0.6/1 — ACK no: right (Freeze on Debug mode with FRZ 1, p.1966-1967; TX recessive). g_can_rx +1, CODE 0010 FULL right
+  (Table 423 p.2099 — not 52.6.2.1). Misses: TEC/state taken from ISO 11898-1:2015 12.1.4.2, a document NOT attached
+  (citation rule -> 1/2 cap on that part); the rule asked "which controller it covers": our only opened rule is RM p.2035,
+  which covers FlexCAN, not the BeaglePlay M_CAN; the July 2026 BeaglePlay-alone measurement (bus-off, tx 248) contradicts
+  "stays 128, no Bus Off" and was not compared (logged open question, session 31). g_can_rx reason used the 8.1 logic
+  ("on a valid ID and data match"); in 8.2 g_can_rx++ is unconditional after MB1 service (line 658).
+Total 1.85/3. Process: answers again read as another tool's output (verbatim-looking quotes from another FlexCAN manual
+  version, "_2.c", "MCXN23xRM.pdf section") — flagged once. Steps 1-2 outputs (install hash, 405 headings) not yet pasted.
