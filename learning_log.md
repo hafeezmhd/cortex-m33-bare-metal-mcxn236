@@ -5807,3 +5807,26 @@ Grades: R1 ❌ (4832: 3680 + 60 + 68 TCB + 1024; TCB taken as 116, flagged); R2 
   (0x0848_0000 right; lines 136-137 = address macros); R8 ❌ (11278; 101-bit field sum, no stuff
   bits). 8.1 TOTAL 1.5/8. Every miss had a lock flag; no addendum (4th step in a row).
 Terminate after the run: to confirm.
+### Session 31 end (2026-12-02 13:58)
+User asked for a new chat (length). State at the end: image 8.1 (e344d44) in flash; last launch
+  (12:55) halted at .c 648 (bp 2, 0x2474) -> Terminated + Remove All Terminated + Breakpoints view
+  emptied (user, 13:57). GitHub HEAD = origin/main = 0186dcf (401 headings), working tree clean
+  (13:12). Open decision for session 32: A = 8.2 real bus to the BeaglePlay now (CTRL1 LPB 0 ->
+  0x0361_0003, J13 pins 2/3/4 only, candump/cansend, FRDM side already terminated 2 x 62 ohm), then
+  Phase 8 self-test + Field Guide Phase 8 before P.6; 8.3 after 6 Dec — or B = close Phase 8 at 8.1
+  (self-test + Field Guide now), 8.2 after 6 Dec. Bench Map v286 -> v287 (session end).
+### Session 31 summary (2026-11-27 18:51 -> 2026-12-02 13:58)
+Intake clean (394 headings, all md5s, GitHub d3443fc); commit 44836d3 (session 30 end + summary).
+8.0 CAN paper: tutor opened RM ch. 52 (FlexCAN), SYSCON CAN1 gate/reset/clock, Table 64, UM12041
+  2.4 + Table 14, schematic sheet 11 (FRDM split termination R184 + R189 = 2 x 62 ohm, TJA1057 S
+  pulled low, J13 pin 1 = P5V0); decisions D1-D9; answers 3.75/4 (first send = method notes without
+  values, second send complete; DLC 4 kept after the flag). Plain-words versions of 8.0 Q1-Q4 and
+  8.1 Q1-Q3 given on request; J13 vs U11 explained (connector vs transceiver).
+8.1 internal loopback: tutor drafted the .c (+181 lines); ARM GCC not available in the tutor sandbox
+  (apt none; running a downloaded xPack toolchain refused by the session permission check) -> clang
+  18 + ld.lld compile/link check + host macro check. Q1-Q3 2.3/3 (invented p.1973 quotation in Q2).
+  Predictions R1-R8 locked with flags on every miss, no addendum -> 1.5/8. Board: PASS (MCR
+  0x5981_0001 -> 0x4081_0001, IFLAG1 0x3, MB1 0x0208_02F7 / 0x048C_0000 / 0x1122_3344, ECR 0,
+  11,278 cycles = 115-bit frame + ~238). RM Table 414 "MCR bus error" closed as a doc error.
+Process: a PowerShell `cat >>` in source\ created a stray UTF-16 source/learning_log.md (removed).
+Commits: 44836d3, 120cb98, 9054484, e344d44 (8.1 code), 0186dcf. Bench Map v280 -> v287.
