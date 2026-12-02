@@ -34,6 +34,9 @@
      task_b); CRC-16, FC 03/06/16, exceptions 01/02/03; polled TX. All UART prints, the IRQ 39
      test pend, uart4_puts/uart4_put_u32 and the 6.2 queue/globals removed; task_a only counts.
      Unused macros removed: GPIO4_PTOR, LPUART4_DATARO, SYST_*, SCB_SHPR3_*, SCB_ICSR*, NVIC_ISPR1*, MPU_*.
+8.1: FlexCAN1 internal loopback, decisions 8.0 D1-D9 (RM ch. 52). P4_16 TXD / P4_15 RXD ALT11,
+     FRO_HF / 2 = 24 MHz, 500 kbit/s CTRL1 0x0361_1003 (LPB 1), MB0 TX / MB1 RX ID 0x123 + RXIMR1,
+     can1_init() in Freeze from main, polled task_can sends 8 bytes every 500 ms. Modbus unchanged.
 */
 
 #include <stdint.h>
@@ -115,6 +118,47 @@
 #define MB_NUM_REGS 			8u          /* 7.0 D5: holding registers 0-7 */
 #define MB_FRAME_BAD 			0x80000000u /* 7.1: queue item bit 31 = OR/NF/FE/PF or overflow seen */
 
+/* 8.1: FlexCAN1 (8.0 D1-D9). SYSCON RM 14.4.1.8/14/53/54, pins Table 64 p.112, CAN1 RM 52.6.2 p.2018 */
+#define SYSCON_AHBCLKCTRLSET2   0x50000228u /* AHBCLKCTRL2 bit 15 FLEXCAN1 (p.269) */
+#define SYSCON_PRESETCTRLCLR2   0x50000148u /* PRESETCTRL2 bit 15 FLEXCAN1_RST (p.256) */
+#define SYSCON_FLEXCAN1CLKSEL   0x500005A8u /* 011b = FRO_HF (p.314) */
+#define SYSCON_FLEXCAN1CLKDIV   0x500005ACu /* UNSTAB 31, HALT 30, RESET 29, DIV 7:0 (p.315) */
+#define PORT4_PCR15             0x5011A0BCu /* P4_15 = CAN1_RXD, ALT11 */
+#define PORT4_PCR16             0x5011A0C0u /* P4_16 = CAN1_TXD, ALT11 */
+#define CAN1_BASE               0x500D8000u /* Secure alias of 400D_8000h */
+#define CAN1_MCR                (CAN1_BASE + 0x00u)  /* reset D890_000Fh */
+#define CAN1_CTRL1              (CAN1_BASE + 0x04u)
+#define CAN1_TIMER              (CAN1_BASE + 0x08u)  /* read = unlock an RX MB (p.1973) */
+#define CAN1_RXMGMASK           (CAN1_BASE + 0x10u)
+#define CAN1_RX14MASK           (CAN1_BASE + 0x14u)
+#define CAN1_RX15MASK           (CAN1_BASE + 0x18u)
+#define CAN1_ECR                (CAN1_BASE + 0x1Cu)  /* TXERRCNT 7:0, RXERRCNT 15:8 */
+#define CAN1_IFLAG1             (CAN1_BASE + 0x30u)  /* W1C */
+#define CAN1_RXFGMASK           (CAN1_BASE + 0x48u)
+#define CAN1_MB(n)              (CAN1_BASE + 0x80u + 0x10u * (n))   /* CS +0, ID +4, data +8/+C (Table 429) */
+#define CAN1_RXIMR(n)           (CAN1_BASE + 0x880u + 4u * (n))
+#define CAN1_ERFFEL(n)          (CAN1_BASE + 0x3000u + 4u * (n))
+#define CAN_MCR_MDIS            (1u << 31)
+#define CAN_MCR_HALT            (1u << 28)
+#define CAN_MCR_NOTRDY          (1u << 27)
+#define CAN_MCR_FRZACK          (1u << 24)
+#define CAN_MCR_LPMACK          (1u << 20)
+#define CAN_MCR_SRXDIS          (1u << 17)
+#define CAN_MCR_IRMQ            (1u << 16)
+#define CAN_MCR_MAXMB_MSK       0x7Fu
+#define CAN1_CTRL1_500K_LPB     0x03611003u /* 8.0 Q2: PRESDIV 3, RJW 1, PSEG1 4, PSEG2 1, LPB 1, PROPSEG 3 */
+#define CAN_ID_STD(id)          ((uint32_t)(id) << 18)              /* ID[28:18] */
+#define CAN_CS_TX_INACTIVE      0x08000000u /* CODE 1000b (Table 424 p.2101) */
+#define CAN_CS_TX_DATA_DLC8     0x0C480000u /* CODE 1100b, SRR 1, IDE 0, RTR 0, DLC 8 (8.0 Q3 corrected) */
+#define CAN_CS_RX_EMPTY         0x04000000u /* CODE 0100b (Table 423 p.2099) */
+#define CAN_CS_BUSY             (1u << 24)  /* CODE[0] of an RX MB (p.2100) */
+#define CAN_RXIMR_STD_ALL       0x1FFC0000u /* check ID 28:18 only (8.0 Q3) */
+#define CAN_TEST_ID             0x123u
+#define CAN_TEST_D0             0x11223344u /* bytes 0-3 = 11 22 33 44 (byte 0 = bits 31:24) */
+#define CAN_RX_TIMEOUT_CYC      480000u     /* 10 ms at 48 MHz */
+#define TASK_CAN_STACK_WORDS    256u        /* 8.1: 1 KB */
+#define TASK_CAN_PRIO           1u          /* 8.1: same level as task_a, below Modbus */
+
 volatile uint32_t g_lpflexcomm4_irq_count;   /* .bss; IRQ 39 entries (7.1: every RX/idle interrupt) */
 
 unsigned int g_init = 0x12345678;   /* .data */
@@ -146,6 +190,23 @@ volatile uint32_t g_mb_cyc_reply;          /* CYCCNT when the first reply byte w
 volatile uint16_t g_mb_crc_rx;             /* CRC field of the last good-CRC request (low byte first) */
 volatile uint16_t g_mb_regs_rw[4];         /* holding registers 4-7, scratch */
 
+/* 8.1: CAN loopback evidence (read with GDB; ESR1 is never read: its error flags clear on read, p.2037) */
+volatile uint32_t g_can_init_step;        /* 1 MDIS cleared, 2 out of low power, 3 in Freeze, 4 running */
+volatile uint32_t g_can_mcr_frz;          /* MCR read in Freeze, before HALT 0 */
+volatile uint32_t g_can_mcr_run;          /* MCR after FRZACK 0 / NOTRDY 0 */
+volatile uint32_t g_can_tx;               /* frames launched (MB0 CS written) */
+volatile uint32_t g_can_rx;               /* frames received with the expected ID and data */
+volatile uint32_t g_can_bad;              /* MB1 flagged but ID or data wrong */
+volatile uint32_t g_can_timeout;          /* no IFLAG1 bit 1 within 10 ms */
+volatile uint32_t g_can_iflag;            /* IFLAG1 when the poll ended */
+volatile uint32_t g_can_cyc;              /* CYCCNT from the MB0 CS write to the end of the poll */
+volatile uint32_t g_can_rx_cs;            /* MB1 CS / ID / data of the last reception */
+volatile uint32_t g_can_rx_id;
+volatile uint32_t g_can_rx_d0;
+volatile uint32_t g_can_rx_d1;
+volatile uint32_t g_can_tx_cs;            /* MB0 CS after the transmission */
+volatile uint32_t g_can_ecr;              /* ECR after each frame */
+
 static StaticTask_t s_task_a_tcb;                       /* 6.1: task A TCB, .bss (D3 = T) */
 static StackType_t  s_task_a_stack[TASK_A_STACK_WORDS]; /* 6.1: task A stack, .bss */
 static StaticTask_t s_task_mb_tcb;                      /* 7.1: modbus task TCB */
@@ -155,6 +216,8 @@ static uint8_t      s_frame_q_storage[MB_FRAME_Q_LEN * sizeof(uint32_t)];
 static QueueHandle_t s_frame_q;                         /* 7.1: ISR -> modbus task */
 static StaticTask_t s_idle_tcb;                         /* 6.1: idle task TCB, .bss */
 static StackType_t  s_idle_stack[configMINIMAL_STACK_SIZE]; /* 6.1: idle task stack, .bss */
+static StaticTask_t s_task_can_tcb;                     /* 8.1 */
+static StackType_t  s_task_can_stack[TASK_CAN_STACK_WORDS];
 
 static uint8_t s_rx_buf[MB_BUF_SIZE];      /* 7.1: request bytes (D10) */
 static volatile uint32_t s_rx_len;         /* 7.1: bytes in s_rx_buf */
@@ -472,6 +535,120 @@ static void task_modbus(void *pv)           /* 7.1: replaces 6.2 task_b */
 	}
 }
 
+/* 8.1: RM 52.5.1 p.2015-2016 init in Freeze. Called from main before the scheduler, no interrupts.
+ * Clock chain as for FC4: gate, reset release, select, divider last (8.0 D2, Q1: DIV 1 -> 24 MHz). */
+static void can1_init(void)
+{
+	uint32_t i;
+	uint32_t mcr;
+
+	REG32(SYSCON_AHBCLKCTRLSET2) = (1u << 15);             /* bus clock */
+	REG32(SYSCON_PRESETCTRLCLR2) = (1u << 15);             /* release reset */
+	REG32(SYSCON_FLEXCAN1CLKSEL) = 3u;                      /* FRO_HF 48 MHz */
+	REG32(SYSCON_FLEXCAN1CLKDIV) = 1u;                      /* /2, HALT 0, RESET 0 -> 24 MHz */
+	while ((REG32(SYSCON_FLEXCAN1CLKDIV) & (1u << 31)) != 0u)
+	{
+		/* UNSTAB: wait for a stable divider (p.316) */
+	}
+	REG32(PORT4_PCR15) = (11u << 8) | (1u << 12);         /* ALT11 + IBE (input) */
+	REG32(PORT4_PCR16) = (11u << 8);                       /* ALT11 */
+
+	REG32(CAN1_MCR) = REG32(CAN1_MCR) & ~CAN_MCR_MDIS;      /* FRZ 1 / HALT 1 kept from reset */
+	g_can_init_step = 1u;
+	while ((REG32(CAN1_MCR) & CAN_MCR_LPMACK) != 0u)
+	{
+	}
+	g_can_init_step = 2u;
+	while ((REG32(CAN1_MCR) & CAN_MCR_FRZACK) == 0u)       /* MDIS 0 -> Freeze (p.2010) */
+	{
+	}
+	g_can_init_step = 3u;
+
+	/* p.2016 NOTE: initialise FlexCAN memory and the global masks before reading RAM registers */
+	for (i = 0u; i < 32u * 4u; i++) { REG32(CAN1_MB(0) + 4u * i) = 0u; }   /* 32 MBs, CS 0 = INACTIVE */
+	for (i = 0u; i < 32u; i++)      { REG32(CAN1_RXIMR(i)) = 0u; }
+	for (i = 0u; i < 32u; i++)      { REG32(CAN1_ERFFEL(i)) = 0u; }
+	REG32(CAN1_RXMGMASK) = 0xFFFFFFFFu;
+	REG32(CAN1_RX14MASK) = 0xFFFFFFFFu;
+	REG32(CAN1_RX15MASK) = 0xFFFFFFFFu;
+	REG32(CAN1_RXFGMASK) = 0xFFFFFFFFu;
+
+	mcr = REG32(CAN1_MCR);                                 /* step 1: IRMQ 1, SRXDIS 0, MAXMB 1 */
+	mcr &= ~(CAN_MCR_MAXMB_MSK | CAN_MCR_SRXDIS);
+	mcr |= CAN_MCR_IRMQ | 1u;
+	REG32(CAN1_MCR) = mcr;
+	REG32(CAN1_CTRL1) = CAN1_CTRL1_500K_LPB;               /* step 2 */
+	REG32(CAN1_MB(0)) = CAN_CS_TX_INACTIVE;                /* step 3: MB0 TX, idle */
+	REG32(CAN1_MB(1) + 4u) = CAN_ID_STD(CAN_TEST_ID);      /* MB1: ID first, then EMPTY */
+	REG32(CAN1_MB(1)) = CAN_CS_RX_EMPTY;
+	REG32(CAN1_RXIMR(1)) = CAN_RXIMR_STD_ALL;              /* step 4 */
+	g_can_mcr_frz = REG32(CAN1_MCR);
+
+	REG32(CAN1_MCR) = REG32(CAN1_MCR) & ~CAN_MCR_HALT;      /* step 7 */
+	while ((REG32(CAN1_MCR) & (CAN_MCR_FRZACK | CAN_MCR_NOTRDY)) != 0u)
+	{
+	}
+	g_can_mcr_run = REG32(CAN1_MCR);
+	g_can_init_step = 4u;
+}
+
+/* 8.1: transmit p.1969-1970 (ID, payload, CS last); receive service p.1973 (CS until BUSY 0,
+ * read, clear IFLAG, read TIMER to unlock). Bytes 4-7 = sequence number. */
+static void task_can(void *pv)
+{
+	(void)pv;
+	for (;;)
+	{
+		uint32_t t0;
+		uint32_t flags;
+		uint32_t cs;
+		uint32_t seq = g_can_tx;
+
+		REG32(CAN1_IFLAG1) = 0x3u;                         /* W1C MB0 + MB1 flags */
+		REG32(CAN1_MB(0) + 4u)  = CAN_ID_STD(CAN_TEST_ID);
+		REG32(CAN1_MB(0) + 8u)  = CAN_TEST_D0;
+		REG32(CAN1_MB(0) + 12u) = seq;
+		t0 = REG32(DWT_CYCCNT);
+		REG32(CAN1_MB(0)) = CAN_CS_TX_DATA_DLC8;            /* launches the frame */
+		g_can_tx = seq + 1u;
+		do
+		{
+			flags = REG32(CAN1_IFLAG1);
+		} while (((flags & 0x2u) == 0u) && ((REG32(DWT_CYCCNT) - t0) < CAN_RX_TIMEOUT_CYC));
+		g_can_cyc = REG32(DWT_CYCCNT) - t0;
+		g_can_iflag = flags;
+		if ((flags & 0x2u) == 0u)
+		{
+			g_can_timeout++;
+		}
+		else
+		{
+			do
+			{
+				cs = REG32(CAN1_MB(1));                     /* reading CS locks MB1 (p.1981) */
+			} while ((cs & CAN_CS_BUSY) != 0u);
+			g_can_rx_cs = cs;
+			g_can_rx_id = REG32(CAN1_MB(1) + 4u);
+			g_can_rx_d0 = REG32(CAN1_MB(1) + 8u);
+			g_can_rx_d1 = REG32(CAN1_MB(1) + 12u);
+			REG32(CAN1_IFLAG1) = 0x2u;
+			(void)REG32(CAN1_TIMER);                       /* unlock MB1 */
+			if (((g_can_rx_id & CAN_RXIMR_STD_ALL) == CAN_ID_STD(CAN_TEST_ID)) &&
+			    (g_can_rx_d0 == CAN_TEST_D0) && (g_can_rx_d1 == seq))
+			{
+				g_can_rx++;
+			}
+			else
+			{
+				g_can_bad++;
+			}
+		}
+		g_can_tx_cs = REG32(CAN1_MB(0));
+		g_can_ecr = REG32(CAN1_ECR);
+		vTaskDelay(pdMS_TO_TICKS(500u));
+	}
+}
+
 int main(void)
 {
 	g_zero = g_init;
@@ -514,6 +691,8 @@ int main(void)
 	__asm__ volatile ("dsb":::"memory"); // RSJQJ p.222 / RBMLS p.268
 	__asm__ volatile ("isb":::"memory"); // RNPDJ / RHMNM p.222, RWQQB p.268
 
+	can1_init();                                   /* 8.1: after SHCSR fault enables, before the scheduler */
+
 	/* 6.1: PendSV/SysTick priorities and SysTick itself are now set by the port
 	 * (port.c 1818/1819, vPortSetupTimerInterrupt) inside vTaskStartScheduler. */
 
@@ -523,6 +702,8 @@ int main(void)
 	                        s_task_a_stack, &s_task_a_tcb);
 	(void)xTaskCreateStatic(task_modbus, "Modbus", TASK_MB_STACK_WORDS, NULL, TASK_MB_PRIO,
 	                        s_task_mb_stack, &s_task_mb_tcb);
+	(void)xTaskCreateStatic(task_can, "CAN", TASK_CAN_STACK_WORDS, NULL, TASK_CAN_PRIO,
+	                        s_task_can_stack, &s_task_can_tcb);
 	REG8(NVIC_IPR9_PRI_N3) = IRQ39_PRIO;         /* byte access allowed (D1.2.185 p.1769) */
 	REG32(NVIC_ISER1) = NVIC_ISER1_IRQ39_SET;    /* W1S write (DDI0553 D1.2.186 p.1770) */
 	__asm__ volatile ("dsb" : : : "memory");     /* RSJQJ p.222 */
