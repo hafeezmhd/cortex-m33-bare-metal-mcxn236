@@ -5722,3 +5722,88 @@ Open question (new): the July 2026 BeaglePlay MCAN0 "alone -> bus-off" contradic
   ECR rule on p.2035 (ACK errors stop counting at Error Passive) — that bus-off needed bit/stuff
   errors (wiring, transceiver mode, missing termination — inference); test in 8.3 with FRDM alone.
 For 8.1 (tutor): CTRL1 = 0x0361_1003 (LPB 1); MB0 CS 0x0C48_0000 (DLC 8); FLEXCAN1CLKDIV DIV 1.
+### 8.1 issued — session 31, 2026-11-30 19:13
+Tutor drafted the .c (image 7.1 + 181 lines, 0 deletions; 715 lines CRLF, sha256
+  7908bb2cead58be59b08822d79e40423ddf6700d399a1bcb49bffea498df0295, md5 950e1683f6a4818f3f6770582da53c91):
+  header 37-39; CAN macros 118-160 (CAN1_BASE 128, CTRL1 0x0361_1003 at 149, MB0 TX CS 0x0C48_0000
+  at 152, TASK_CAN_PRIO 1 at 160); globals g_can_init_step 194 ... g_can_ecr 208; s_task_can_tcb 219
+  / stack 220; can1_init 540 (CLKDIV 548, MDIS clear 556, waits LPMACK 0 / FRZACK 1, memory init
+  32 MBs + RXIMR0-31 + ERFFEL0-31 + 4 global masks, MCR IRMQ|MAXMB 1, CTRL1, MB0 TX INACTIVE, MB1
+  ID + EMPTY, RXIMR1, g_can_mcr_frz 585, HALT 0 at 587, wait FRZACK 0 + NOTRDY 0, step 4 at 592);
+  task_can 597 (IFLAG1 W1C, ID, data 0x1122_3344 + seq, CS last at 612, poll IFLAG1 bit 1 with a
+  10 ms CYCCNT timeout, MB1 CS until BUSY 0, read, IFLAG1 W1C, TIMER read 635, ECR, vTaskDelay 500 at
+  648); main 652: can1_init() 694 after the fault enables, xTaskCreateStatic task_can 705.
+Trial build: arm-none-eabi-gcc NOT available this session (apt has no package; running a downloaded
+  xPack toolchain was refused by the session's permission check) -> compile + link checked with
+  clang 18 --target=thumbv8m.main-none-eabihf + ld.lld with our .ld, --sort-section=alignment and the
+  IDE object order (0 errors; only "unknown attribute optimize" from clang on memset/memcpy). Sizes
+  from clang are NOT the IDE's; R rows use the IDE build. Host check of the macros: MB1 0x500D_8090,
+  RXIMR1 0x500D_8884, ERFFEL31 0x500D_B07C, CTRL1 decode 3/1/4/1/LPB/3, CS decode C/SRR 1/DLC 8,
+  ID 0x048C_0000, PCR15 0x0000_1B00, MCR model write (from reset D890_000F) 0x5891_0001.
+Reasoning questions Q1-Q3 issued (bus error at the MCR access; IFLAG vs CODE polling and the TIMER
+  read; MAXMB value and why masks are written with IRMQ 1); predictions R1-R8 after the answers.
+### 8.1 reasoning Q1-Q3 graded — session 31, 2026-12-01 12:52
+Process (2026-11-30 22:50-22:55): the 8.1 issued block was first appended with PowerShell `cat >>`
+  inside source\ -> stray source/learning_log.md (3,842 B, likely UTF-16), real log unchanged (397);
+  removed in Git Bash, re-appended -> 398. Rule: log appends only in Git Bash at the project root.
+Q1 0.8/1: first fault at line 556 (the MCR load of the RMW) ✅; BusFault_Handler directly because
+  BUSFAULTENA is set first ✅; g_cfsr 0x0000_8200 PRECISERR + BFARVALID, g_bfar 0x500D_8000 ✅ (log
+  "3.4 board run 1 — session 20"); g_can_init_step 0 ✅ but the reason cites lines 538/539 (= no CAN
+  code; right: 556/557, own first line said so) and "disabled-fault escalation recorded in 3.4"
+  (escalation was 3.1b; 3.4 had BUSFAULTENA 1).
+Q2 0.5/1: part 1 ❌ — the quoted sentence "When a message is received into an MB, the corresponding
+  bit in the IFLAG register is set..." is NOT on p.1973 (invented quotation; real: "To verify frame
+  reception, the CPU should poll the status flag bit for that specific message buffer in one of the
+  IFLAG registers, not the CODE field of that message buffer. Polling the CODE field does not work
+  in this case." — because a serviced MB stays FULL and a new frame leaves it FULL, Table 423 p.2099);
+  "EMPTY -> BUSY (0001b)" wrong (BUSY = CODE[0] while a frame moves in from the RX SMB, p.1981).
+  Part 2 ✅: without the TIMER read MB1 stays locked; a new frame waits in the RX SMB (p.1981), so
+  IFLAG1 bit 1 does not set and the poll times out — and the sharp catch: line 646 (cited as 626)
+  reads MB0's CS word, which unlocks MB1 anyway ("reads the Control and Status word of another
+  message buffer, regardless of its code", p.1981). Line 628 cs read ✅.
+Q3 1/1: MAXMB = "number of the last message buffer" (p.2026) -> 1 for MB0 + MB1 ✅; global masks: p.2016
+  NOTE (parity: initialise all FlexCAN memory and RXMGMASK/RX14MASK/RX15MASK/RXFGMASK), Table 416
+  (masks not affected by hard or soft reset) ✅.
+Total 2.3/3. Tutor correction: Q1 text said "SHCSR at line 690"; the SHCSR RMW is line 688.
+Next: Select-String check, then R1-R8 locked before the build.
+### 8.1 predictions LOCKED — session 31, 2026-12-01 18:28
+R1 bss 4880 · R2 g_can_init_step 4 · R3 g_can_mcr_frz 0x5903_0001 · R4 g_can_mcr_run 0x5081_0001 ·
+  R5 g_can_iflag 0x3 · R6 g_can_rx_cs & 0xFFFF0000 0x0248_0000 · R7 g_can_tx_cs & 0xFFFF0000
+  0x0848_0000 · R8 g_can_cyc 10656. Halt = first hit of bp at .c line 648 (task_can vTaskDelay).
+Lock flags (none answered, no addendum, Build pressed): reason cells cut off mid-expression and
+  "Wait:" in R3 (another tool's text); R1 TCB 116 B vs logged 6.2 nm "TCBs 0x44 B"; R2 line 571 vs
+  592; R3 value vs own R4 reason (0x5981_0001), UPE and SUPV both "bit 23", lines 554-556 vs 576-579;
+  R4 back-decode 0x5 = bits 30 + 28 -> HALT 1 vs reason "HALT cleared", line 567 vs 587; R5 lines
+  593/595/613 vs 616/619/634, IFLAG1 p.2042 vs p.2045-2046; R6/R7 lines 138 / 136-137 = address
+  macros; R8 listed fields sum to 101 not 111, two counts (111/118), value excludes the "~20-40"
+  overhead the reason adds, "last bit of EOF" not on p.1973.
+### 8.1 build + board measured + graded — session 31, 2026-12-02 09:52-12:55
+Build (IDE, 09:52): 0 errors / 0 warnings; FLASH 11192 B, RAMB 4840 B; size text 11184 data 8 bss
+  4832 (7.1: 10279 / 8 / 3680). nm: can1_init 0x219C (0x1D8), task_can 0x2374 (0x180); g_can_init_step
+  0x2000_8138 ... g_can_ecr 0x2000_8170 (15 words); s_task_can_tcb 0x2000_8C90 (0x44), s_task_can_stack
+  0x2000_8CD4 (0x400). Line 648 bp = 0x2474.
+Board (12:55): Temporary breakpoint 1 at main line 654; Breakpoint 2 at 0x2474 hit once.
+  Result (raw): g_can_init_step 0x4; g_can_mcr_frz 0x5981_0001; g_can_mcr_run 0x4081_0001;
+  g_can_iflag 0x3; g_can_rx_cs 0x0208_02F7; g_can_tx_cs 0x0848_02F7; g_can_cyc 11278;
+  g_can_rx_id 0x048C_0000; g_can_rx_d0 0x1122_3344; g_can_rx_d1 0x0; g_can_ecr 0x0; g_can_tx 1;
+  g_can_rx 1; g_can_timeout 0; g_can_bad 0; g_cfsr 0x0; g_assert_line 0.
+LOOPBACK PASS: MB0 sent ID 0x123, 8 bytes; MB1 (RXIMR1 0x1FFC_0000) received the same ID and data
+  (11 22 33 44 / seq 0), both IFLAG bits, ECR 0, no fault, no assert.
+Decodes: MCR in Freeze 0x5981_0001 = FRZ 30, HALT 28, NOTRDY 27, FRZACK 24, SUPV 23, IRMQ 16,
+  MAXMB 1 (MDIS 0, LPMACK 0); running 0x4081_0001 = FRZ, SUPV, IRMQ, MAXMB 1 (HALT/NOTRDY/FRZACK 0).
+  RX CS 0x0208_02F7 = CODE 0010 FULL, SRR 0, IDE 0, RTR 0, DLC 8, TIMESTAMP 0x02F7; TX CS
+  0x0848_02F7 = CODE 1000 INACTIVE (after TX), SRR 1 kept, DLC 8, TIMESTAMP 0x02F7 — same timestamp
+  in both MBs (one frame; written at the 2nd ID bit, p.1973 move-in step 3).
+Frame length (tutor, CRC-15 0x4599 computed): SOF..CRC 98 bits + 7 stuff bits = 105; + CRC delim,
+  ACK, ACK delim + 7 EOF = 115 bits = 11,040 cycles at 96/bit; measured 11,278 = 117.5 bit times ->
+  238 cycles beyond the end of EOF = start latency + move-in + poll/CYCCNT overhead (not split;
+  inference). IFLAG1 is set before the 3-bit intermission ends (115 + 3 = 118 -> 11,328 > 11,278).
+Closed: RM Table 414 p.2012 "MCR Bus error" is wrong for this chip — MCR read and written in Freeze
+  and Normal with CFSR 0 (memory map p.2018 RW is right). SRR of a received standard frame reads 0
+  (the TX MB keeps the written 1).
+Grades: R1 ❌ (4832: 3680 + 60 + 68 TCB + 1024; TCB taken as 116, flagged); R2 ½ (4 right, line 571
+  vs 592); R3 ❌ (0x5981_0001 — own R4 reason had it); R4 ❌ (0x4081_0001 — HALT 0, as flagged);
+  R5 ½ (0x3 right, lines and IFLAG1 page wrong); R6 ❌ (0x0208_0000: SRR 0 on reception); R7 ½
+  (0x0848_0000 right; lines 136-137 = address macros); R8 ❌ (11278; 101-bit field sum, no stuff
+  bits). 8.1 TOTAL 1.5/8. Every miss had a lock flag; no addendum (4th step in a row).
+Terminate after the run: to confirm.
