@@ -5830,3 +5830,17 @@ Intake clean (394 headings, all md5s, GitHub d3443fc); commit 44836d3 (session 3
   11,278 cycles = 115-bit frame + ~238). RM Table 414 "MCR bus error" closed as a doc error.
 Process: a PowerShell `cat >>` in source\ created a stray UTF-16 source/learning_log.md (removed).
 Commits: 44836d3, 120cb98, 9054484, e344d44 (8.1 code), 0186dcf. Bench Map v280 -> v287.
+
+### Session 32 intake (2026-12-02 16:31)
+Log: learning_log.md 5,832 lines, LF only, newline at EOF, sha256 186e24ceeba40ae879d14f27032106789afb630f796cbf3a7c997b86548610e2,
+  md5 27b7a1b5be3fd1218be05220e0032810 = the session-32 file. 403 "###" headings, all at column 1, no duplicates, no indented "###".
+  "^### Session 31" = 3 (intake 5625, end 5810, summary 5818 = last block, once); "^### 8.1" = 4; "^### 8.0" = 2.
+  First 5,809 lines sha256 68c4fad3487946f201a7528840458fa1c2973501548fdeddd6baf559cb0706e2, 401 headings = GitHub 0186dcf (tutor clone).
+Sources = image 8.1: frdmmcxn236_m33_scratch.c 715 lines CRLF md5 950e1683f6a4818f3f6770582da53c91 / sha256 7908bb2c...;
+  startup_m33.S 150 CRLF md5 80597389d9e13023d4ce6099ece1e29c / sha256 4a5586a2...a878e2; m33_scratch.ld 45 newlines CRLF,
+  no EOF newline, md5 83f60f7ff0b472dccfacf54545d00f1c; FreeRTOSConfig.h 84 LF md5 7d9e1b3f81ece5b8cca051d0d1811667 / sha256 5e810ec2...;
+  tools/mb_master.py (repo) sha256 4c73c3a1ab4b671fb09b8cec1ee3c45f0e89bd79e5f8a2a95b840e25caad8551.
+  Repo copies: .c and .S identical after LF -> CRLF; .ld same content.
+GitHub: HEAD 0186dcf "log: 8.1 locked, measured + graded (loopback PASS)", 401 headings -> the session-31 end blocks are not yet
+  committed. Owed: commit "log: session 31 end + summary" (expect 403), then this block (expect 404).
+Bench Map v287 -> v288 (intake result). Open: Breakpoints view empty?, debug session left?, decision A (8.2 real bus) or B (close Phase 8 at 8.1).
