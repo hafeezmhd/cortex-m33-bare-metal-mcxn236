@@ -37,6 +37,9 @@
 8.1: FlexCAN1 internal loopback, decisions 8.0 D1-D9 (RM ch. 52). P4_16 TXD / P4_15 RXD ALT11,
      FRO_HF / 2 = 24 MHz, 500 kbit/s CTRL1 0x0361_1003 (LPB 1), MB0 TX / MB1 RX ID 0x123 + RXIMR1,
      can1_init() in Freeze from main, polled task_can sends 8 bytes every 500 ms. Modbus unchanged.
+8.2: real bus FRDM J13 <-> BeaglePlay can0 (SocketCAN). CTRL1 0x0361_0003 (LPB 0), MCR SRXDIS 1 (own frames
+     not stored, RM p.2024), TX ID 0x123 (ack seen as IFLAG1 bit 0), RX ID 0x321 in MB1 (BeaglePlay -> FRDM),
+     a launched frame is never relaunched before its IFLAG1 bit 0 (pending flag).
 */
 
 #include <stdint.h>
@@ -143,19 +146,22 @@
 #define CAN_MCR_NOTRDY          (1u << 27)
 #define CAN_MCR_FRZACK          (1u << 24)
 #define CAN_MCR_LPMACK          (1u << 20)
-#define CAN_MCR_SRXDIS          (1u << 17)
+#define CAN_MCR_SRXDIS          (1u << 17)  /* 8.2: 1 = own frames not stored (p.2024, Freeze only) */
 #define CAN_MCR_IRMQ            (1u << 16)
 #define CAN_MCR_MAXMB_MSK       0x7Fu
-#define CAN1_CTRL1_500K_LPB     0x03611003u /* 8.0 Q2: PRESDIV 3, RJW 1, PSEG1 4, PSEG2 1, LPB 1, PROPSEG 3 */
+#define CAN1_CTRL1_500K         0x03610003u /* 8.0 Q2: PRESDIV 3, RJW 1, PSEG1 4, PSEG2 1, PROPSEG 3; 8.2: LPB 0 (p.2028) */
 #define CAN_ID_STD(id)          ((uint32_t)(id) << 18)              /* ID[28:18] */
 #define CAN_CS_TX_INACTIVE      0x08000000u /* CODE 1000b (Table 424 p.2101) */
 #define CAN_CS_TX_DATA_DLC8     0x0C480000u /* CODE 1100b, SRR 1, IDE 0, RTR 0, DLC 8 (8.0 Q3 corrected) */
 #define CAN_CS_RX_EMPTY         0x04000000u /* CODE 0100b (Table 423 p.2099) */
 #define CAN_CS_BUSY             (1u << 24)  /* CODE[0] of an RX MB (p.2100) */
 #define CAN_RXIMR_STD_ALL       0x1FFC0000u /* check ID 28:18 only (8.0 Q3) */
-#define CAN_TEST_ID             0x123u
+#define CAN_TX_ID               0x123u      /* 8.2: FRDM -> BeaglePlay (MB0) */
+#define CAN_RX_ID               0x321u      /* 8.2: BeaglePlay -> FRDM (MB1 filter) */
+#define CAN_CS_CODE(cs)         (((cs) >> 24) & 0xFu)
+#define CAN_CODE_RX_OVERRUN     0x6u        /* 0110b (Table 423 p.2099) */
 #define CAN_TEST_D0             0x11223344u /* bytes 0-3 = 11 22 33 44 (byte 0 = bits 31:24) */
-#define CAN_RX_TIMEOUT_CYC      480000u     /* 10 ms at 48 MHz */
+#define CAN_TX_TIMEOUT_CYC      480000u     /* 10 ms at 48 MHz */
 #define TASK_CAN_STACK_WORDS    256u        /* 8.1: 1 KB */
 #define TASK_CAN_PRIO           1u          /* 8.1: same level as task_a, below Modbus */
 
@@ -190,16 +196,17 @@ volatile uint32_t g_mb_cyc_reply;          /* CYCCNT when the first reply byte w
 volatile uint16_t g_mb_crc_rx;             /* CRC field of the last good-CRC request (low byte first) */
 volatile uint16_t g_mb_regs_rw[4];         /* holding registers 4-7, scratch */
 
-/* 8.1: CAN loopback evidence (read with GDB; ESR1 is never read: its error flags clear on read, p.2037) */
+/* 8.1/8.2: CAN evidence (read with GDB; ESR1 is never read: its error flags clear on read, p.2037) */
 volatile uint32_t g_can_init_step;        /* 1 MDIS cleared, 2 out of low power, 3 in Freeze, 4 running */
 volatile uint32_t g_can_mcr_frz;          /* MCR read in Freeze, before HALT 0 */
 volatile uint32_t g_can_mcr_run;          /* MCR after FRZACK 0 / NOTRDY 0 */
 volatile uint32_t g_can_tx;               /* frames launched (MB0 CS written) */
-volatile uint32_t g_can_rx;               /* frames received with the expected ID and data */
-volatile uint32_t g_can_bad;              /* MB1 flagged but ID or data wrong */
-volatile uint32_t g_can_timeout;          /* no IFLAG1 bit 1 within 10 ms */
+volatile uint32_t g_can_tx_ok;            /* 8.2: IFLAG1 bit 0 seen = frame sent and acknowledged */
+volatile uint32_t g_can_rx;               /* 8.2: frames serviced from MB1 (ID 0x321) */
+volatile uint32_t g_can_rx_ovr;           /* 8.2: of those, CODE was OVERRUN (an older frame was lost) */
+volatile uint32_t g_can_timeout;          /* 8.2: loops where IFLAG1 bit 0 did not come within 10 ms */
 volatile uint32_t g_can_iflag;            /* IFLAG1 when the poll ended */
-volatile uint32_t g_can_cyc;              /* CYCCNT from the MB0 CS write to the end of the poll */
+volatile uint32_t g_can_cyc;              /* CYCCNT from the MB0 CS write to IFLAG1 bit 0 */
 volatile uint32_t g_can_rx_cs;            /* MB1 CS / ID / data of the last reception */
 volatile uint32_t g_can_rx_id;
 volatile uint32_t g_can_rx_d0;
@@ -573,13 +580,13 @@ static void can1_init(void)
 	REG32(CAN1_RX15MASK) = 0xFFFFFFFFu;
 	REG32(CAN1_RXFGMASK) = 0xFFFFFFFFu;
 
-	mcr = REG32(CAN1_MCR);                                 /* step 1: IRMQ 1, SRXDIS 0, MAXMB 1 */
-	mcr &= ~(CAN_MCR_MAXMB_MSK | CAN_MCR_SRXDIS);
-	mcr |= CAN_MCR_IRMQ | 1u;
+	mcr = REG32(CAN1_MCR);                                 /* step 1: IRMQ 1, SRXDIS 1 (8.2), MAXMB 1 */
+	mcr &= ~CAN_MCR_MAXMB_MSK;
+	mcr |= CAN_MCR_IRMQ | CAN_MCR_SRXDIS | 1u;
 	REG32(CAN1_MCR) = mcr;
-	REG32(CAN1_CTRL1) = CAN1_CTRL1_500K_LPB;               /* step 2 */
+	REG32(CAN1_CTRL1) = CAN1_CTRL1_500K;                   /* step 2 (8.2: LPB 0) */
 	REG32(CAN1_MB(0)) = CAN_CS_TX_INACTIVE;                /* step 3: MB0 TX, idle */
-	REG32(CAN1_MB(1) + 4u) = CAN_ID_STD(CAN_TEST_ID);      /* MB1: ID first, then EMPTY */
+	REG32(CAN1_MB(1) + 4u) = CAN_ID_STD(CAN_RX_ID);        /* MB1: ID first, then EMPTY */
 	REG32(CAN1_MB(1)) = CAN_CS_RX_EMPTY;
 	REG32(CAN1_RXIMR(1)) = CAN_RXIMR_STD_ALL;              /* step 4 */
 	g_can_mcr_frz = REG32(CAN1_MCR);
@@ -593,35 +600,50 @@ static void can1_init(void)
 }
 
 /* 8.1: transmit p.1969-1970 (ID, payload, CS last); receive service p.1973 (CS until BUSY 0,
- * read, clear IFLAG, read TIMER to unlock). Bytes 4-7 = sequence number. */
+ * read, clear IFLAG, read TIMER to unlock). Bytes 4-7 = sequence number.
+ * 8.2: TX and RX are independent. A frame is launched only when the previous one has been
+ * acknowledged (IFLAG1 bit 0); MB1 is serviced whenever IFLAG1 bit 1 is set. */
 static void task_can(void *pv)
 {
+	uint32_t pending = 0u;                                   /* 1 = MB0 launched, bit 0 not seen yet */
 	(void)pv;
 	for (;;)
 	{
 		uint32_t t0;
 		uint32_t flags;
 		uint32_t cs;
-		uint32_t seq = g_can_tx;
+		uint32_t launched = 0u;
 
-		REG32(CAN1_IFLAG1) = 0x3u;                         /* W1C MB0 + MB1 flags */
-		REG32(CAN1_MB(0) + 4u)  = CAN_ID_STD(CAN_TEST_ID);
-		REG32(CAN1_MB(0) + 8u)  = CAN_TEST_D0;
-		REG32(CAN1_MB(0) + 12u) = seq;
 		t0 = REG32(DWT_CYCCNT);
-		REG32(CAN1_MB(0)) = CAN_CS_TX_DATA_DLC8;            /* launches the frame */
-		g_can_tx = seq + 1u;
+		if (pending == 0u)
+		{
+			uint32_t seq = g_can_tx;
+			REG32(CAN1_IFLAG1) = 0x1u;                     /* W1C MB0 only: an unread MB1 flag stays */
+			REG32(CAN1_MB(0) + 4u)  = CAN_ID_STD(CAN_TX_ID);
+			REG32(CAN1_MB(0) + 8u)  = CAN_TEST_D0;
+			REG32(CAN1_MB(0) + 12u) = seq;
+			t0 = REG32(DWT_CYCCNT);
+			REG32(CAN1_MB(0)) = CAN_CS_TX_DATA_DLC8;        /* launches the frame */
+			g_can_tx = seq + 1u;
+			pending = 1u;
+			launched = 1u;
+		}
 		do
 		{
 			flags = REG32(CAN1_IFLAG1);
-		} while (((flags & 0x2u) == 0u) && ((REG32(DWT_CYCCNT) - t0) < CAN_RX_TIMEOUT_CYC));
-		g_can_cyc = REG32(DWT_CYCCNT) - t0;
+		} while (((flags & 0x1u) == 0u) && ((REG32(DWT_CYCCNT) - t0) < CAN_TX_TIMEOUT_CYC));
 		g_can_iflag = flags;
-		if ((flags & 0x2u) == 0u)
+		if ((flags & 0x1u) != 0u)
 		{
-			g_can_timeout++;
+			if (launched != 0u) { g_can_cyc = REG32(DWT_CYCCNT) - t0; }
+			g_can_tx_ok++;
+			pending = 0u;
 		}
 		else
+		{
+			g_can_timeout++;                               /* no ACK yet: FlexCAN keeps retrying */
+		}
+		if ((flags & 0x2u) != 0u)
 		{
 			do
 			{
@@ -633,15 +655,8 @@ static void task_can(void *pv)
 			g_can_rx_d1 = REG32(CAN1_MB(1) + 12u);
 			REG32(CAN1_IFLAG1) = 0x2u;
 			(void)REG32(CAN1_TIMER);                       /* unlock MB1 */
-			if (((g_can_rx_id & CAN_RXIMR_STD_ALL) == CAN_ID_STD(CAN_TEST_ID)) &&
-			    (g_can_rx_d0 == CAN_TEST_D0) && (g_can_rx_d1 == seq))
-			{
-				g_can_rx++;
-			}
-			else
-			{
-				g_can_bad++;
-			}
+			g_can_rx++;
+			if (CAN_CS_CODE(cs) == CAN_CODE_RX_OVERRUN) { g_can_rx_ovr++; }
 		}
 		g_can_tx_cs = REG32(CAN1_MB(0));
 		g_can_ecr = REG32(CAN1_ECR);
