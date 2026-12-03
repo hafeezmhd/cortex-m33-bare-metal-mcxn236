@@ -5898,3 +5898,20 @@ Q3 0.6/1 — ACK no: right (Freeze on Debug mode with FRZ 1, p.1966-1967; TX rec
   ("on a valid ID and data match"); in 8.2 g_can_rx++ is unconditional after MB1 service (line 658).
 Total 1.85/3. Process: answers again read as another tool's output (verbatim-looking quotes from another FlexCAN manual
   version, "_2.c", "MCXN23xRM.pdf section") — flagged once. Steps 1-2 outputs (install hash, 405 headings) not yet pasted.
+
+### 8.2 paused at the cutoff + Phase 8 self-test issued — session 32, 2026-12-03 12:42
+Install check (12:42): source/frdmmcxn236_m33_scratch.c sha256 31ADD7EC...3DC8727, 730 lines = the 8.2 file; log 699c976 pushed
+  (406 headings). BeaglePlay not brought up and not wired by the 12:00 cutoff (agreed 2026-12-02 17:34) -> option B:
+  8.2 NOT built, NOT run; R1-R8 issued 10:00, no predictions sent. The 8.2 .c is parked on branch can-8.2 (draft, unbuilt);
+  main goes back to image 8.1 (e344d44). 8.2/8.3 resume after 6 Dec from branch can-8.2.
+Phase 8 self-test (open book: log, objdump, RM; no hardware), 3 questions, 1 point each:
+  Q1 Init/Freeze: (a) decode every set bit of the measured MCR 0x5981_0001 (Freeze) and 0x4081_0001 (running) with RM page;
+     (b) why the MBs, RXIMR0-31, ERFFEL and the four global masks are written before HALT 0 (two RM reasons, with pages);
+     (c) RM Table 414 p.2012 vs what 8.1 measured, and which reading of the RM tells you the measurement wins.
+  Q2 Bit timing: 250 kbit/s from the same 24 MHz FlexCAN clock, keeping 12 Tq and the 8.0 segment split: PRESDIV, Tq (ns),
+     sample point, and the CTRL1 word with LPB 0 composed from the field table (PRESDIV 31:24, RJW 23:22, PSEG1 21:19,
+     PSEG2 18:16, LPB 12, PROPSEG 2:0) and back-decoded; peripheral clocks per bit vs Table 411's minimum.
+  Q3 Receive + errors: (a) the p.1973 RX service steps in order and what each step prevents (one line each, p.1973/p.1981);
+     (b) decode the 8.1 MB1 CS 0x0208_02F7 (CODE, SRR, IDE, RTR, DLC, TIMESTAMP; Table 423 p.2099, p.2097-2103) and say why
+     SRR reads 0 although MB0 sent SRR 1; (c) the FRDM ALONE on a real bus (8.3 plan): FLTCONF and TXERRCNT after many
+     unacknowledged frames (p.2035, p.2043), and why that differs from the July BeaglePlay-alone result (tx 248, bus-off).
