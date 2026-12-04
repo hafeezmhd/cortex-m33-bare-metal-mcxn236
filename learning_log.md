@@ -5915,3 +5915,37 @@ Phase 8 self-test (open book: log, objdump, RM; no hardware), 3 questions, 1 poi
      (b) decode the 8.1 MB1 CS 0x0208_02F7 (CODE, SRR, IDE, RTR, DLC, TIMESTAMP; Table 423 p.2099, p.2097-2103) and say why
      SRR reads 0 although MB0 sent SRR 1; (c) the FRDM ALONE on a real bus (8.3 plan): FLTCONF and TXERRCNT after many
      unacknowledged frames (p.2035, p.2043), and why that differs from the July BeaglePlay-alone result (tx 248, bus-off).
+
+### Phase 8 self-test graded — session 32, 2026-12-04 11:32
+Answers received 2026-12-04 11:32 (attachment). Model values checked with a host decode.
+Q1 0.4/1 — (a) bit list wrong: 0x5981_0001 = bits 30, 28, 27, 24, 23, 16, 0 (not "7": 0x81 sits in bits 23:16 -> bits 23
+  and 16); bit 30 called "FD or mode bit" (it is FRZ, p.2020-2026, 8.0 D8); bit 23 SUPV missed; no meaning pages given
+  ("RM pages beyond 219 not loaded"). 0x4081_0001 = FRZ 30, SUPV 23, IRMQ 16, MAXMB 1 (HALT/NOTRDY/FRZACK 0) — FRZ and
+  SUPV not named. (b) reason 1 ~ right (p.2016 NOTE: initialise all FlexCAN memory + masks before use — parity / invalid
+  access); reason 2 vague: the concrete rule is that RXIMRn (p.2059-2060), and CTRL1 LPB / MCR SRXDIS (p.2024, p.2028)
+  are writable only in Freeze. (c) Table 414's claim ("Bus error" for MCR) not stated; principle (measurement wins) right.
+Q2 0.6/1 — PRESDIV 7, Tq 333.33 ns, 96 clocks/bit right; CTRL1 0x0761_0003 given only in a parenthesis and the back-decode
+  was of 0x0361_0003 (right decode of 0x0761_0003: PRESDIV 7, RJW 1, PSEG1 4, PSEG2 1, LPB 0, PROPSEG 3); sample point
+  muddled ("NTq = 24 ... 83.33 ns/Tq" — wrong; 12 Tq, SP 10/12 = 83.33 % = 3333.3 ns); Table 411 minimum not given
+  (>= 16 peripheral clocks per bit, p.2006-2007 -> 96 >= 16).
+Q3 0.55/1 — (a) 4 steps in the right order and purposes right (CS until BUSY 0, read, W1C IFLAG, TIMER unlock; p.1973,
+  p.1981 not cited; "line 394" wrong: 8.1 line 635). (b) decode wrong: IDE is bit 21, RTR bit 20 (= 0), DLC 19:16 = 8;
+  "RTR bit 19 = 1" is DLC bit 3. Right decode: CODE 0010 FULL, SRR 0, IDE 0, RTR 0, DLC 8, TIMESTAMP 0x02F7. SRR reason
+  not given (measured 8.1: SRR 0 on reception; MB0 kept SRR 1 — log 8.1 measured block). (c) FLTCONF 01, TXERRCNT 128,
+  no Bus Off right; cited "prompt section" instead of p.2035 / p.2043; the July difference left open (fair: no M_CAN
+  document attached; the logged inference is bit/stuff errors, not ACK errors).
+Total 1.55/3. Process: the answers came from a tool that had only RM pages 1-219 loaded ("pages outside the loaded
+  pages"), so every page past 219 is missing; "prompt section 4/5" is not a source. For the drill bank, use the log
+  blocks and pdftotext pages.
+
+### Phase 8 closed (Field Guide Phases 0-8) — session 32, 2026-12-04 11:32
+Field Guide doc 8724fa96 rev 72 -> 76, title "Phases 0-8 in Plain Words", intro "Phase 8 (sessions 1-32)". Five sections after
+  Phase 7 ("What a breakpoint costs"): CAN on the FRDM (clock-to-connector table); Freeze mode (init order, MCR 0x5981_0001 /
+  0x4081_0001, Table 414 doc error); Bit timing 500 kbit/s from 24 MHz (12 Tq, 83.33 %, CTRL1 0x0361_0003 / _1003, 250k =
+  0x0761_0003, 87.5 % vs 83.33 % harmless, RJW = drift); Message buffers (CS/ID/data words, send/receive/service order,
+  8.1 measured MB1 0x0208_02F7, 11,278 cycles vs 115-bit frame, MB0 CS read unlocks MB1); Errors and a lone node (ECR,
+  FLTCONF, ESR1 clear-on-read, p.2035 vs July tx 248; 8.2 design on branch can-8.2). Lessons "Phase 8 additions" (7) + self-test
+  line; "Phase 8 numbers" (9 rows); "Phase 8 open" (5). Doc-list title rename to "Phases 0-8" on claude.ai if it still shows
+  an older name. PHASE 8 CLOSED at 8.1 (option B): 8.0 3.75/4, 8.1 Q 2.3/3 + 1.5/8 (PASS), 8.2 Q 1.85/3 (not run), self-test
+  1.55/3. Next: P.6 resume/LinkedIn (planned 3 Dec, now 4 Dec), P.7 fresh-clone build + docs/phase-7.md, phase-8.md + drill
+  groups G/H (5 Dec, buffer used), travel 6 Dec.
