@@ -5949,3 +5949,22 @@ Field Guide doc 8724fa96 rev 72 -> 76, title "Phases 0-8 in Plain Words", intro 
   an older name. PHASE 8 CLOSED at 8.1 (option B): 8.0 3.75/4, 8.1 Q 2.3/3 + 1.5/8 (PASS), 8.2 Q 1.85/3 (not run), self-test
   1.55/3. Next: P.6 resume/LinkedIn (planned 3 Dec, now 4 Dec), P.7 fresh-clone build + docs/phase-7.md, phase-8.md + drill
   groups G/H (5 Dec, buffer used), travel 6 Dec.
+
+### P.7 issued (docs Phases 7-8, drill groups G/H, README) — session 32, 2026-12-04 11:49
+Re-plan (user, 11:44-11:49): resume/LinkedIn (P.6) moves to the very end, written once with final numbers; rest day
+  wanted (cold) -> Sat 5 Dec off, Sun 6 Dec travel; 8.2 real bus and P.6 after the trip. P.7 today ("Give today's").
+Files drafted by the tutor from log blocks 5229-5609 (Phase 7) and 5638-5948 (Phase 8), sent as downloads:
+  docs/phase-7.md 101 lines sha256 484284a4... (D1-D12, paper numbers, CRC residue 0, 7.1 demo T1-T12 table, counters at
+    the 14th reply, IDLE 109,820 cycles, 7.2 A/B/C 7.8/8.4/188.0 ms + slave 90.6 us, gaps, scores);
+  docs/phase-8.md 117 lines sha256 f1668591... (clock-to-connector table, Freeze init order + MCR 0x5981_0001/0x4081_0001,
+    Table 414 doc error, bit timing 12 Tq / 83.33 % / 0x0361_0003, MB words + service order, 8.1 measured table, lone-node
+    rule vs July Bus Off, 8.2 design on branch can-8.2, scores);
+  docs/interview_drills.md 520 lines sha256 192d8ac0... (36 -> 47 questions: G1-G5 Modbus, H1-H6 CAN; stars G3 CRC,
+    H3 MCR decode, H5 CS decode = self-test misses; every CRC quoted back-checked by the tutor: BE 85 residue 0, C0 F1,
+    82 C0, 01 31);
+  docs/phase-6.md 119 lines sha256 d7713fd7... (+ "Next:" link to phase-7.md);
+  README.md 80 lines sha256 d3708176... (intro + rows 7/8, layout: tools/mb_master.py + 47 questions, Build and run =
+    image 8.1: FLASH 11192 B, RAMB 4840 B, Modbus on COM3, CAN loopback; tag rows phase-7 de94afc, phase-8 e344d44).
+  Tutor link check: every relative link in README + docs resolves; de94afc and e344d44 exist.
+Owed (user): install + hash check, commit, annotated tags phase-7 / phase-8 + push --tags; fresh-clone build check (new
+  workspace, import the clone, build: expect text 11184 data 8 bss 4832) — may wait until after the trip.

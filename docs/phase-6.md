@@ -115,3 +115,5 @@ Stacks are filled with `0xA5` at creation; a scan up from the base counts untouc
 `git checkout phase-6`, Project → Clean, build `Debug` (FLASH 9028 B, RAMB 3136 B). Breakpoint
 addresses for this image (from `nm`): `PendSV_Handler` 0x574, `vPortYield` 0x194,
 `vClearInterruptMask` 0x1E46, `vTaskSwitchContext` 0x141C, `pxCurrentTCB` 0x2000800C.
+
+Next: [Phase 7 — a Modbus RTU slave on the FreeRTOS image](phase-7.md).

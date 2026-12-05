@@ -1,6 +1,6 @@
 # Interview drill bank — Cortex-M33 + FreeRTOS on the FRDM-MCXN236
 
-36 questions drawn from the steps in [`learning_log.md`](../learning_log.md). Every answer uses a
+47 questions drawn from the steps in [`learning_log.md`](../learning_log.md). Every answer uses a
 value measured on this board and names the step it came from (for example "2.4" or "6.2 run 1"),
 so each one can be checked in the log. Each answer ends with a one-line version for an
 interviewer who doesn't do firmware.
@@ -16,6 +16,8 @@ questions answered wrongly in a phase self-test — drill those first.
 | D | Modes, privilege, SVC | [phase-4.md](phase-4.md) |
 | E | Context switching | [phase-5.md](phase-5.md) |
 | F | FreeRTOS on the M33 | [phase-6.md](phase-6.md) |
+| G | Modbus RTU slave | [phase-7.md](phase-7.md) |
+| H | CAN with FlexCAN | [phase-8.md](phase-8.md) |
 
 ## A. Boot and memory
 
@@ -400,5 +402,119 @@ The kernel fills every stack with `0xA5` at creation; a debugger scan up from th
 No. Idle measured 100 B against `.su` + 72 B (switch context) = 92 B: the 4 B alignment pad at exception entry and a never-written top word are not in `.su`, and neither are interrupt frames or FP context. Use a measured value plus margin (6.3).
 
 *Plain words:* The compiler's estimate missed a few bytes that the hardware adds, so I trust measurement plus a margin.
+
+</details>
+
+## G. Modbus RTU slave
+
+**G1. How does your slave know a request frame has ended?**
+
+<details><summary>Answer</summary>
+
+The LPUART's idle-line detector: CTRL IDLECFG 010 (4 idle characters) counted from the stop bit (ILT 1), with the idle interrupt enabled. 4 × 11 bits = 44 bit times = 2.29 ms at 19200 8E1, just above the spec's t3.5 of 2.005 ms. Measured: IDLE arrived 109,820 cycles after the last byte (44 × 2,496 = 109,824) (7.1).
+
+*Plain words:* The serial hardware notices the line has gone quiet for four characters and taps the CPU on the shoulder: the message is complete.
+
+</details>
+
+**G2. Your UART interrupt calls `xQueueSendFromISR`. What priority must it have, and what happens if you leave it at 0?**
+
+<details><summary>Answer</summary>
+
+Numerically ≥ `configMAX_SYSCALL_INTERRUPT_PRIORITY` = `0x20` (level 1 of 8), so the kernel's BASEPRI critical sections can hold it off. We wrote IPR9 PRI_N3 (0xE000_E427) = 0x20. At 0x00 (the reset value — never written before Phase 7) the FromISR call fails `configASSERT` at port.c 2132: interrupts off, `g_assert_line` = 2132, the board parks (7.0, 7.1 `g_assert_line` 0).
+
+*Plain words:* An interrupt that wants to talk to the OS must sit below the OS's "do not disturb" line; above it, the OS stops the board on purpose.
+
+</details>
+
+**G3. ★ How do you check a Modbus CRC with one comparison?**
+
+<details><summary>Answer</summary>
+
+Run CRC-16/Modbus (init 0xFFFF, LSB first, polynomial 0xA001, Serial Line p.39) over the whole frame **including** its two CRC bytes: a good frame gives 0. Example: `01 03 04 12 34 00 00` → CRC 0x85BE, sent low byte first as `BE 85` (7.1 T7). Missed twice before (7.1 R5, Phase 7 self-test): back-check every CRC you compute.
+
+*Plain words:* The checksum is built so that a correct message checks out to exactly zero.
+
+</details>
+
+**G4. Which requests get an exception reply and which get no reply at all?**
+
+<details><summary>Answer</summary>
+
+Exception (function code | 0x80): unsupported function → 01 (FC 04 → `01 84 01 82 C0`); address out of range or a read-only register → 02 (reg 8 → `01 83 02 C0 F1`); bad quantity → 03 (quantity 0 → `01 83 03 01 31`). **No reply:** bad CRC, another slave's address, a framing/parity error, and broadcasts (address 0 — the write is still executed: reg 5 read back 0x55) (7.1 T5–T12).
+
+*Plain words:* If the message is meant for me and readable, I answer — with an error code if I can't do it; if it is damaged or not mine, I stay silent.
+
+</details>
+
+**G5. Replies took 137–192 ms in a debug session. How did you find out why?**
+
+<details><summary>Answer</summary>
+
+Same request five times in three setups (7.2): standalone 7.8 ms, debugger attached with no breakpoints 8.4 ms, `break mb_send` + `ignore 100` 188.0 ms. An ignored breakpoint still halts the core at every hit (the hit count advanced) — about 180 ms per halt over the debug probe. The slave itself needs 4,348 cycles = 90.6 µs from IDLE to the first reply byte. CYCCNT stops while halted, so cycle stamps stay true.
+
+*Plain words:* I changed one thing at a time and found that the debugger's "skip this breakpoint" still stops the chip each time — the slave itself answers in a tenth of a millisecond.
+
+</details>
+
+## H. CAN with FlexCAN
+
+**H1. What do you have to switch on before FlexCAN1 answers at all?**
+
+<details><summary>Answer</summary>
+
+Bus clock (AHBCLKCTRL2 bit 15), reset release (PRESETCTRL2 bit 15), a functional clock — FRO_HF 48 MHz divided by 2 = 24 MHz (a 1:1 ratio with the 48 MHz bus clock is not allowed, RM p.2006) — and the pins P4_16 TXD / P4_15 RXD in ALT11. Then clear MCR.MDIS: the module wakes up in Freeze mode, where it can be configured (8.0, 8.1).
+
+*Plain words:* Like every peripheral: power to its bus, out of reset, its own clock, its pins connected — then it wakes up paused, ready to be set up.
+
+</details>
+
+**H2. How did you pick the bit timing for 500 kbit/s?**
+
+<details><summary>Answer</summary>
+
+24 MHz / 500 kbit/s = 48 clocks per bit; tried every prescaler and checked each split against the CTRL1 limits and RM Table 406. PRESDIV 3 → Tq 166.67 ns, 12 Tq per bit = SYNC 1 + PROPSEG 4 + PSEG1 5 + PSEG2 2, sample point 83.33 % (nearest legal to the BeaglePlay's 87.5 %), RJW 2 Tq → CTRL1 0x0361_0003 (8.0 Q2). 250 kbit/s: PRESDIV 7 → 0x0761_0003.
+
+*Plain words:* Cut each bit into 12 equal slices and read the wire after slice 10 — late enough that the signal has settled everywhere on the cable.
+
+</details>
+
+**H3. ★ Decode the MCR values you measured in Freeze and while running.**
+
+<details><summary>Answer</summary>
+
+0x5981_0001 = FRZ 30, HALT 28, NOTRDY 27, FRZACK 24, SUPV 23, IRMQ 16, MAXMB 1. Running 0x4081_0001 = FRZ, SUPV, IRMQ, MAXMB 1 — HALT, NOTRDY and FRZACK cleared. Watch the middle byte: 0x81 in bits 23:16 is bits 23 **and** 16, not bit 7 (Phase 8 self-test). RM Table 414 claims an MCR access is a bus error; we read and wrote it in both modes with no fault (8.1).
+
+*Plain words:* The status register showed "paused and acknowledged" before start-up, then "running" — and proved one line of the manual wrong.
+
+</details>
+
+**H4. How do you send and receive a frame with message buffers, and why poll IFLAG rather than the buffer's CODE?**
+
+<details><summary>Answer</summary>
+
+Send: clear the buffer's IFLAG bit, write ID (0x123 << 18 = 0x048C_0000) and data, write the CS word **last** (0x0C48_0000 = send, SRR 1, DLC 8). Receive: ID, then CS EMPTY; per-buffer mask RXIMR1 0x1FFC_0000. Service (RM p.1973): IFLAG bit set → read CS until BUSY 0 (locks the buffer) → read ID and data → clear IFLAG → read TIMER (unlocks). CODE stays FULL after a frame is serviced and a new one leaves it FULL, so it cannot tell you something new arrived (8.1).
+
+*Plain words:* A mailbox has a "new mail" flag; the mailbox's own label still says "full" after you read it, so you watch the flag.
+
+</details>
+
+**H5. ★ Decode the received buffer's CS word 0x0208_02F7.**
+
+<details><summary>Answer</summary>
+
+CODE 27:24 = 0010 FULL, SRR 22 = 0, IDE 21 = 0 (standard ID), RTR 20 = 0 (data frame), DLC 19:16 = 8, TIMESTAMP 15:0 = 0x02F7. The sender's buffer kept SRR 1 (0x0848_02F7 after sending) — a received standard frame reads SRR 0. Missed in the self-test: bit 19 is DLC bit 3, not RTR (8.1).
+
+*Plain words:* The receive box's label says: full, normal message, 8 bytes, and the time it arrived.
+
+</details>
+
+**H6. What did the loopback test prove, and what not?**
+
+<details><summary>Answer</summary>
+
+Proved: clocks, init order, bit timing, buffers, filter and the receive service all work — MB1 got ID 0x123 with `11 22 33 44` + sequence, IFLAG1 0x3, ECR 0, in 11,278 cycles = 117.5 bit times for a 115-bit frame (8.1). Not proved: the pins, the transceiver and the bus — in loopback the TX pin stays recessive and the RX pin is ignored (RM p.2028). That is step 8.2 (a BeaglePlay SocketCAN node, branch `can-8.2`). Alone on a real bus, a FlexCAN node's TX count stops at 128, Error Passive, never Bus Off (RM p.2035).
+
+*Plain words:* The CAN controller talked to itself correctly; the next step is talking to a second board over real wires.
 
 </details>
