@@ -5968,3 +5968,19 @@ Files drafted by the tutor from log blocks 5229-5609 (Phase 7) and 5638-5948 (Ph
   Tutor link check: every relative link in README + docs resolves; de94afc and e344d44 exist.
 Owed (user): install + hash check, commit, annotated tags phase-7 / phase-8 + push --tags; fresh-clone build check (new
   workspace, import the clone, build: expect text 11184 data 8 bss 4832) — may wait until after the trip.
+
+### P.7 fresh-clone build check PASS — session 32, 2026-12-07 11:02
+Clone (Git Bash, 2026-12-07 10:53): git clone https://github.com/hafeezmhd/cortex-m33-bare-metal-mcxn236.git into
+  ~/Documents/cortex-m33-bare-metal-mcxn236 (the folder-name argument "fresh_clone_check" was split onto its own line
+  by the paste -> git's default name used; harmless). HEAD ebfacb6.
+IDE: new empty workspace C:\Users\LENOVO\Documents\ws_fresh; Import -> Existing Projects into Workspace, root = the clone,
+  "Copy projects into workspace" unticked (first view = Welcome page covering the Project Explorer; closed it).
+Build (Project -> Clean, Build Debug, 11:02:35): 0 errors, 0 warnings, 875 ms. Include paths resolved to the clone
+  (-I"C:\Users\LENOVO\Documents\cortex-m33-bare-metal-mcxn236\source" + freertos/include + ARM_CM33_NTZ/non_secure) ->
+  .cproject's ${ProjName}/workspace_loc paths are location-independent. Link line: -nostdlib --gc-sections
+  --sort-section=alignment -T m33_scratch.ld -L .., objects port.o portasm.o list.o queue.o tasks.o
+  frdmmcxn236_m33_scratch.o startup_m33.o (same order as the working project).
+Result: FLASH 11192 B, RAMB 4840 B; text 11184 data 8 bss 4832 = image 8.1 (e344d44) exactly.
+  -> The public repo builds from a clean clone with no local files. P.7 CLOSED.
+Not flashed from the clone workspace. Next: switch back to the original workspace; 8.2 real bus (branch can-8.2)
+  when the bench is ready; P.6 resume/LinkedIn last.
