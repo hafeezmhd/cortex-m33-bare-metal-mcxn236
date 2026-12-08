@@ -6050,3 +6050,18 @@ Grades: R1 0 (no prediction where the log gave a base) · R2 1 · R3 0 (11278 co
   · R8 1/2 (ERROR-PASSIVE right; tx 136 vs 128 — A11 had measured the 128 stop). Total 4/8; every miss was lock-flagged.
 8.2 PASS: two-node CAN at 500 kbit/s between FlexCAN1 (FRDM, SP 83.33 %) and M_CAN (BeaglePlay, SP 87.5 %), both
   directions, ECR 0 on the FRDM, no FRDM errors over ~281 frames.
+
+### 8.2 docs: README, docs/phase-8.md, drills H6/H7, Field Guide — session 32, 2026-12-08 16:47
+After the merge (9f0a31a) and the log commit (029bd80, 413 headings) + tag phase-8.2 -> 8a1dc69 (user, 16:47, clean):
+  README.md 82 lines sha256 ee13167a... (row 8: real two-node bus result, Freeze-on-halt, July cause; Build and run =
+    image 8.2: FLASH 11224 B, RAMB 4844 B, J13 pins, needs a second node to ACK; tag row phase-8.2 = current main code;
+    48 interview questions);
+  docs/phase-8.md 138 lines sha256 3f0ef596... (Tag 8.2 line; intro; section 6 July Bus Off = TX/RX swap; section 7 =
+    8.2 measured: bench, J13 2x2, 61.2 ohm, frames both ways, 11,200 cycles, BeaglePlay timing, Freeze test; open items;
+    scores 8.2 predictions 4/8);
+  docs/interview_drills.md 530 lines sha256 4a43c9f2... (H6 updated with the 8.2 result; NEW H7 "lone node went Bus Off —
+    how did you find the cause" -> 48 questions).
+Field Guide doc 8724fa96 rev 76 -> 78 (direct edits): lone-node paragraph (July cause found), "8.2: the real bus works" +
+  "A debugger halt freezes FlexCAN on a live bus" paragraphs, Phase 8 numbers +2 rows, Phase 8 open list rewritten
+  (238 cycles, 498.8 ms, lost-arbitration reporting, 8.3), self-test line "8.2 Q 1.85/3 + predictions 4/8 (real bus PASS)".
+PHASE 8 COMPLETE (8.0, 8.1 loopback, 8.2 real bus). Remaining: P.6 resume/LinkedIn (one pass, final numbers); 8.3 optional.

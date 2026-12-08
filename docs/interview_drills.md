@@ -1,6 +1,6 @@
 # Interview drill bank — Cortex-M33 + FreeRTOS on the FRDM-MCXN236
 
-47 questions drawn from the steps in [`learning_log.md`](../learning_log.md). Every answer uses a
+48 questions drawn from the steps in [`learning_log.md`](../learning_log.md). Every answer uses a
 value measured on this board and names the step it came from (for example "2.4" or "6.2 run 1"),
 so each one can be checked in the log. Each answer ends with a one-line version for an
 interviewer who doesn't do firmware.
@@ -513,8 +513,18 @@ CODE 27:24 = 0010 FULL, SRR 22 = 0, IDE 21 = 0 (standard ID), RTR 20 = 0 (data f
 
 <details><summary>Answer</summary>
 
-Proved: clocks, init order, bit timing, buffers, filter and the receive service all work — MB1 got ID 0x123 with `11 22 33 44` + sequence, IFLAG1 0x3, ECR 0, in 11,278 cycles = 117.5 bit times for a 115-bit frame (8.1). Not proved: the pins, the transceiver and the bus — in loopback the TX pin stays recessive and the RX pin is ignored (RM p.2028). That is step 8.2 (a BeaglePlay SocketCAN node, branch `can-8.2`). Alone on a real bus, a FlexCAN node's TX count stops at 128, Error Passive, never Bus Off (RM p.2035).
+Proved: clocks, init order, bit timing, buffers, filter and the receive service all work — MB1 got ID 0x123 with `11 22 33 44` + sequence, IFLAG1 0x3, ECR 0, in 11,278 cycles = 117.5 bit times for a 115-bit frame (8.1). Not proved: the pins, the transceiver and the bus — in loopback the TX pin stays recessive and the RX pin is ignored (RM p.2028). Step 8.2 proved those on a real bus with a BeaglePlay SocketCAN node: frames both ways, ECR 0, ACKed in 11,200 cycles. Alone on a real bus, a FlexCAN node's TX count stops at 128, Error Passive, never Bus Off (RM p.2035).
 
-*Plain words:* The CAN controller talked to itself correctly; the next step is talking to a second board over real wires.
+*Plain words:* The CAN controller first talked to itself correctly; then it talked to a Linux board over real wires.
+
+</details>
+
+**H7. A CAN node alone on the bus went Bus Off. Isn't a missing ACK supposed to stop at Error Passive? How did you find the cause?**
+
+<details><summary>Answer</summary>
+
+Yes — an ACK error does not raise the TX count once a node is Error Passive (RM p.2035 states this for FlexCAN), so a lone node should sit at 128 and retry for ever. The BeaglePlay went to 248 → Bus Off, so other errors were happening. With `berr-reporting on` and `candump -e`, every error was `tx-dominant-bit-error` at bit 0: the controller drove a 0 and read back a 1 — it could not even send the start-of-frame bit. Cause: TX and RX swapped at the MCP2562 (the mikroBUS pin printed "RX" carries MCAN0_TX). After swapping the wires: only ACK errors, TX count 128, Error Passive, no Bus Off; then the real two-node bus worked (8.2, 8 Dec 2026).
+
+*Plain words:* The error counter's behaviour said "this isn't just a missing reply"; the detailed error report said "the node can't even speak" — two swapped wires.
 
 </details>

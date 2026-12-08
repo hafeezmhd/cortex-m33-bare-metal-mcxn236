@@ -1,14 +1,14 @@
 # Phase 8 — CAN with FlexCAN1, from registers
 
 **Tag:** [`phase-8`](https://github.com/hafeezmhd/cortex-m33-bare-metal-mcxn236/tree/phase-8) (e344d44) ·
-**Log:** `learning_log.md`, blocks "8.0 issued" … "Phase 8 closed" (sessions 31–32, 27 Nov – 4 Dec 2026)
+**Tag 8.2:** [`phase-8.2`](https://github.com/hafeezmhd/cortex-m33-bare-metal-mcxn236/tree/phase-8.2) (8a1dc69) ·
+**Log:** `learning_log.md`, blocks "8.0 issued" … "8.2 locked, measured + graded" (sessions 31–32, 27 Nov – 8 Dec 2026)
 
 FlexCAN1 brought up with no SDK driver: clock gate, reset, clock source and divider, pin mux,
 Freeze-mode initialisation, bit timing composed by hand, message buffers, and a polled task that
 sends a frame every 500 ms on the same FreeRTOS image that runs the Phase 7 Modbus slave. 8.1 ran
-in the controller's **internal loopback** (no second node). A two-node bus with a BeaglePlay
-SocketCAN node (8.2) is designed and kept on branch
-[`can-8.2`](https://github.com/hafeezmhd/cortex-m33-bare-metal-mcxn236/tree/can-8.2) — not built or run yet.
+in the controller's **internal loopback** (no second node); 8.2 ran on a **real two-node bus** with
+a BeaglePlay (Linux SocketCAN, Bosch M_CAN) — frames both ways, no errors (section 7).
 
 ## 1. From clock to connector (8.0)
 
@@ -95,23 +95,44 @@ ECR holds TXERRCNT (7:0) and RXERRCNT (15:8); ESR1 FLTCONF (5:4) gives the state
 01 Error Passive, 1x Bus Off (p.2043). ESR1's error flags clear when read (p.2037), so the debugger
 never reads it. A FlexCAN node alone on a bus gets no acknowledge: TXERRCNT climbs to 128 (Error
 Passive) and stops — "The chip never goes into the Bus Off state" (p.2035). A BeaglePlay node tested
-alone in July 2026 went Bus Off at TX count 248, which missing acknowledges alone cannot explain
-(bit or stuff errors from wiring or the transceiver — inference, still open).
+alone in July 2026 went Bus Off at TX count 248. On 8 Dec the cause was found: with error reporting
+on, every error was `tx-dominant-bit-error` at bit 0 — the controller could not put a single
+dominant bit on the bus, because its TX and RX were swapped at the MCP2562 transceiver (the
+mikroBUS pin printed "RX" carries MCAN0_TX). Bit errors keep raising the count past 128 → Bus Off.
+After swapping the two wires, the lone BeaglePlay saw only ACK errors and stopped at **128, Error
+Passive**, retrying for ever — the same rule the RM states for FlexCAN.
 
-## 7. Designed, not yet run: 8.2 real bus (branch `can-8.2`)
+## 7. On a real bus with a BeaglePlay (8.2, tag `phase-8.2`)
 
-| Change | Value | Why |
+| Change from 8.1 | Value | Why |
 |---|---|---|
 | CTRL1 | 0x0361_0003 (LPB 0) | in loopback the TX pin is held recessive and the RX pin ignored (p.2028) |
 | MCR SRXDIS | 1 | own frames are not stored (p.2024) |
 | IDs | TX 0x123 from MB0, RX 0x321 into MB1 | the two directions are told apart on `candump` |
 | Task | launch only after IFLAG1 bit 0 (acknowledged); service MB1 whenever bit 1 is set | a buffer being retried is never rewritten |
-| Bench | J13 pins 2/4/3 to the BeaglePlay's MCP2562 CANH/CANL/GND; 120 Ω at the BeaglePlay end only; pin 1 (5 V) never wired | |
 
-Open: does a debugger halt freeze FlexCAN on a live bus (FRZ 1, p.1966)? Error counters with the
-83.33 % vs 87.5 % sample points; the July Bus Off.
+**Bench:** J13 is a 2×2 header (1 = 5 V, 2 = CAN_H, 3 = GND, 4 = CAN_L); idle CAN_H/CAN_L read 2.36 V.
+J13 pins 2/4/3 → the BeaglePlay's MCP2562 CANH/CANL/GND, 120 Ω at the BeaglePlay end; across the bus
+**61.2 Ω** unpowered (120 ∥ 124). Pin 1 is never wired. Build: text 11,216, data 8, bss 4,836 (FLASH 11,224 B).
+
+| Measured (8 Dec 2026) | Value |
+|---|---|
+| FRDM → BeaglePlay | `can0  123  [8]  11 22 33 44 00 00 01 18`, one frame every 498.8 ms, sequence without gaps (~280 frames) |
+| First frame on the FRDM | `g_can_tx_ok` 1, timeout 0, ECR 0, MB0 CS after sending 0x0848_02F7; CS write → IFLAG1 bit 0 = **11,200 cycles** |
+| BeaglePlay → FRDM (`cansend can0 321#AABBCCDD`) | MB1 CS 0x0204_586D (FULL, DLC 4), ID 0x0C84_0000, data 0xAABB_CCDD |
+| BeaglePlay node timing | 80 MHz, 160 tq of 12.5 ns per bit, sample point 87.5 %, SJW 125 ns — works with the FRDM's 83.33 % |
+
+**A debugger halt freezes FlexCAN on a live bus.** With the FRDM halted at a breakpoint (MCR.FRZ 1,
+p.1966), the BeaglePlay's `cansend can0 321#11` got no acknowledge: ERROR-PASSIVE, TX count 128, frame
+not delivered. One `continue` later the retried frame arrived (MB1 CS 0x0201_F195, DLC 1, data
+0x1100_0000) and the BeaglePlay's count dropped to 127. Practical meaning: halting one node of a
+running system stops it acknowledging — the other nodes' error counters climb while you debug.
+
+Open: the 498.8 ms period (vs ≥ 500 ms expected) suggests the FRDM's FRO runs ~0.25 % fast against the
+BeaglePlay (inference); `candump` reports "lost arbitration at bit 0" next to each error on a one-node
+bus (driver reporting — not studied).
 
 ## 8. Scores
 
 8.0 paper 3.75/4 · 8.1 questions 2.3/3, predictions 1.5/8 (hardware: loopback PASS) ·
-8.2 questions 1.85/3 (not run) · Phase 8 self-test 1.55/3.
+8.2 questions 1.85/3, predictions 4/8 (hardware: real bus PASS) · Phase 8 self-test 1.55/3.
