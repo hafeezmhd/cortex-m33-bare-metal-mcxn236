@@ -6015,3 +6015,38 @@ A11 swap (2026-12-08 ~13:00): mikroBUS RX -> MCP2562 pin 1 TXD, TX -> pin 4 RXD.
   reporting artefact — inference, not studied). can0 left DOWN.
 Next: Part B (J13 pin 1 by multimeter), Part C (J13 2/4/3 -> MCP2562 7/6/2), then the R1-R8 issued 2026-12-03 10:00, build
   from branch can-8.2, run.
+
+### 8.2 locked, measured + graded — REAL BUS PASS (FRDM J13 <-> BeaglePlay can0) — session 32, 2026-12-08 13:07 to 16:40
+Part B (13:53-14:26): J13 is a 2x2 header (schematic sheet 11, HDR 2X2: 1 2 / 3 4) — TUTOR CORRECTION: I first said
+  "4 pins in a row". Meter probes did not reach the FRDM header sockets (floating 0-0.16 V) -> male jumpers in GND/3V3
+  (3.29 V). J13 vs FRDM GND: pin 1 4.74 V (P5V0 via R182 0 ohm), pin 3 0 V, pins 2/4 2.36 V (idle CAN bias); first
+  reading "three pins 4.74 V" = jumper touching pin 1. On the board pins 1 and 3 are adjacent (square turned 90 deg).
+Part C: J13 2 -> MCP2562 7 (CANH), 4 -> 6 (CANL), 3 -> blue GND rail, 1 open. Unpowered: pins 6-7 = 61.2 ohm
+  (120 || 124 = 60.8) -> both terminations on the bus.
+R1-R8 locked 15:53 (lock flags R1, R3, R5, R7 (ID vs own reason, DLC vs command), R8 (two values, vs A11, placeholder
+  source); no addendum).
+Build (16:04, branch can-8.2 8a1dc69, .c 31add7ec...): 0 errors / 0 warnings; FLASH 11224 B, RAMB 4844 B;
+  text 11216 data 8 bss 4836 (+32 / 0 / +4 vs 8.1).
+Debug: FRDM moved to another USB port -> "LinkServer not found / No probes found" (Windows showed only COM4) -> back
+  to the original cable/port -> OK. BeaglePlay: can0 500 kbit/s, berr-reporting off, candump -t d can0 &.
+  Stop at main 669 (8.2 lines). bp 2 = .c 663 at 0x2496; bp 3 = .c 659 at 0x2470.
+First halt (bp 2): g_can_tx 1, g_can_tx_ok 1, g_can_timeout 0, g_can_cyc 11200 (CS write -> IFLAG1 bit 0 on the real bus;
+  8.1 loopback to bit 1: 11278), g_can_ecr 0, g_can_tx_cs 0x0848_02F7 (INACTIVE, SRR 1, DLC 8, ts 0x02F7), g_can_iflag 0x1,
+  g_assert_line 0, g_cfsr 0. The seq-0 candump line was lost (PuTTY reconnected after a USB move).
+Free run (bp 2 disabled, bp 3 armed): candump "can0  123   [8]  11 22 33 44 00 00 00 DF" ... "00 00 01 19" every
+  498.8 ms (BeaglePlay clock; vTaskDelay(500) + loop work > 500 ms -> FRDM FRO ~0.25 % fast — inference), no gaps,
+  seq 0x100 = 00 00 01 00 (bytes 4-7 big-endian). BeaglePlay cansend can0 321#AABBCCDD -> halt at 659: g_can_rx 1,
+  g_can_rx_cs 0x0204_586D (FULL, SRR 0, IDE 0, RTR 0, DLC 4, ts 0x586D), g_can_rx_id 0x0C84_0000 (0x321 << 18),
+  g_can_rx_d0 0xAABB_CCDD, g_can_rx_ovr 0.
+Freeze test (FRDM halted at 659): cansend can0 321#11 -> BeaglePlay ERROR-PASSIVE, berr tx 128, TX packets 1 (frame not
+  delivered) -> a GDB halt freezes FlexCAN (FRZ 1, RM p.1966): no ACK while halted. OPEN QUESTION CLOSED.
+  continue from 659 only reached 663 in the same pass (tutor procedure slip: no time to receive); one more continue
+  (full loop): g_can_rx 2, g_can_rx_cs 0x0201_F195 (FULL, DLC 1, ts 0xF195), g_can_rx_d0 0x1100_0000; BeaglePlay TX
+  packets 2, berr tx 127, state ERROR-WARNING, RX packets 283 -> the retried frame was delivered as soon as the FRDM
+  resumed.
+Grades: R1 0 (no prediction where the log gave a base) · R2 1 · R3 0 (11278 copied from the 8.1 RX-flag context; 11200)
+  · R4 1 · R5 0 (value written, not after TX; 8.1 logged 0x0848_02F7) · R6 1 (format + bytes; seq-0 line itself not
+  captured, byte order confirmed by 00 00 01 00) · R7 1/2 (rx 1, FULL, d0 right; DLC 8 vs 4, ID 0x048C_0000 vs 0x0C84_0000)
+  · R8 1/2 (ERROR-PASSIVE right; tx 136 vs 128 — A11 had measured the 128 stop). Total 4/8; every miss was lock-flagged.
+8.2 PASS: two-node CAN at 500 kbit/s between FlexCAN1 (FRDM, SP 83.33 %) and M_CAN (BeaglePlay, SP 87.5 %), both
+  directions, ECR 0 on the FRDM, no FRDM errors over ~281 frames.
