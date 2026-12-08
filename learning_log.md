@@ -5984,3 +5984,34 @@ Result: FLASH 11192 B, RAMB 4840 B; text 11184 data 8 bss 4832 = image 8.1 (e344
   -> The public repo builds from a clean clone with no local files. P.7 CLOSED.
 Not flashed from the clone workspace. Next: switch back to the original workspace; 8.2 real bus (branch can-8.2)
   when the bench is ready; P.6 resume/LinkedIn last.
+
+### 8.2 Part A — BeaglePlay bring-up + July Bus Off solved (TX/RX swap) — session 32, 2026-12-07 16:20 to 2026-12-08 13:03
+Breadboard audit (2026-12-07 18:41 -> 2026-12-08 09:20): MCP2562 VIO (pin 5) had only its capacitor (no supply) -> now mikroBUS
+  +3.3 V; a 9.91 kohm pull-up (3.3 V -> INT) with INT also tied to the USB-TTL GND removed with the INT wire; console GND
+  moved to the BeaglePlay UART header G; STBY (8) GND, VSS (2) GND, VDD (3) +5 V + cap, 120 ohm across pins 6-7.
+  Multimeter (unpowered): pin 1 - GND no beep, pin 5 - pin 3 no beep, pin 6 - pin 7 119 ohm.
+Console: PuTTY COM4 115200 8N1 (Session -> Connection type Serial was the missing setting). Poky 5.0.19, login root.
+A8 can0 at 500 kbit/s: ERROR-ACTIVE, berr 0/0. M_CAN timing: clock 80 MHz, brp 1 -> tq 12.5 ns; 1 + prop 69 + ph1 70 + ph2 20
+  = 160 tq = 2000 ns; sample point 140/160 = 0.875; sjw 10 tq = 125 ns (FRDM: 83.33 %, RJW 333 ns). restart-ms 0.
+A9 (BeaglePlay alone, cansend can0 321#AABBCCDD, wiring as July: mikroBUS TX -> MCP TXD pin 1, RX -> RXD pin 4):
+  predicted P1 ERROR-ACTIVE, P2 0, P3 1, P4 0, no reasons (lock flag: P1/P2 vs P3 contradiction, no addendum).
+  Measured: BUS-OFF, berr tx 248 rx 0, error-pass 1, bus-off 1, bus-errors 0 (berr-reporting off) = July result again.
+  Grade 1/4 (P3 1/2, P4 1/2 — right values, no reasons).
+A10 (no prediction sent -> ungraded): berr-reporting on + candump -e: every error = protocol-violation
+  {tx-dominant-bit-error} (controller drove dominant, read recessive) + lost-arbitration at bit 0; 12 bus errors,
+  13 arbit-lost, TX errors 25, error-pass 2, bus-off 2; tx 144 at the first printed frame -> 248 -> Bus Off.
+  Bit errors raise TEC by 8 even when error passive -> Bus Off. NO ack errors: the node never put SOF on the bus.
+  Cause (inference from July pad notes, confirmed by A11): pad 0x01d8 = MCAN0_TX = UART5_RXD (mikroBUS silkscreen "RX"),
+  pad 0x01dc = MCAN0_RX = UART5_TXD (silkscreen "TX") -> the July "straight-through" wiring put MCAN0_TX into the MCP2562
+  RXD OUTPUT and MCAN0_RX on its TXD input.
+A11 swap (2026-12-08 ~13:00): mikroBUS RX -> MCP2562 pin 1 TXD, TX -> pin 4 RXD. Same commands (no prediction -> ungraded).
+  Result: endless retries, every error = protocol-violation{{}{acknowledge-slot}} (ACK error), one per ~183 us
+  (~91.5 bit times per try; inference: frame to the ACK slot + passive error flag + delimiter + intermission + suspend
+  transmission), state ERROR-PASSIVE, berr tx 128 rx 0, error-pass 1, bus-off 0, bus-errors 548,927, TX errors 1,097,856.
+  -> A lone node with correct wiring stops at TEC 128 (Error Passive) and never goes Bus Off — the same behaviour RM p.2035
+  states for FlexCAN. OPEN QUESTION CLOSED: the July "alone -> Bus Off tx 248" was the TX/RX swap at the transceiver,
+  not the lone-node rule. The memory note "straight-through per schematic" was wrong; the pad note was right.
+  Still open: candump prints lost-arbitration at bit 0 after every error with no other node on the bus (driver/LEC
+  reporting artefact — inference, not studied). can0 left DOWN.
+Next: Part B (J13 pin 1 by multimeter), Part C (J13 2/4/3 -> MCP2562 7/6/2), then the R1-R8 issued 2026-12-03 10:00, build
+  from branch can-8.2, run.
