@@ -5622,3 +5622,19 @@ Intake clean: session-30 log 5,469 lines / 386 headings / sha256 ae751c1f... (fi
   27 Nov on plan. Tutor slips: "Session 13 theory Q&A" flagged as a placeholder although the block
   exists; "^### Phase 7" expected count 3 vs 4. Commits e6d57ee, deb4d9a, 54b4e24, 04ca902,
   d3443fc. Bench Map v275 -> v280.
+
+### Session 33 intake (2026-12-08 17:25)
+Log: learning_log.md 6,098 lines, LF only, newline at EOF, sha256 70961a52ea4a0d48db63c227ce2032213f1992618bd72adc29a360c154cd3dd1,
+  md5 ff150ac17e3c1b79562164b895ffca48 = the session-33 file. 416 "###" headings, all at column 1, no duplicates, no indented "###".
+  "^### Session 32" = 3 (intake 5834, end 6069, summary 6082 = last block, once); "^### 8.2" = 6; "^### Phase 8" = 2; "^### P.7" = 2.
+  First 6,067 lines sha256 92718a40ff75900e308e480fbeb84e718190874723b08c781fa0aea6105fbf8b, 414 headings = GitHub 47d4b86 (tutor clone).
+Sources = image 8.2: frdmmcxn236_m33_scratch.c 730 lines CRLF md5 12b1277d24ecd5e7db54b2d4c6bd9632 / sha256 31add7ec...;
+  startup_m33.S 150 CRLF md5 80597389d9e13023d4ce6099ece1e29c / sha256 4a5586a2...a878e2; m33_scratch.ld 45 newlines CRLF,
+  md5 83f60f7ff0b472dccfacf54545d00f1c; FreeRTOSConfig.h 84 LF md5 7d9e1b3f81ece5b8cca051d0d1811667 / sha256 5e810ec2...;
+  tools/mb_master.py (repo) sha256 4c73c3a1ab4b671fb09b8cec1ee3c45f0e89bd79e5f8a2a95b840e25caad8551.
+  Repo copies of .c, .S, .ld = the attachments after CRLF -> LF.
+GitHub: HEAD = origin/main 47d4b86, 414 headings; branch can-8.2 8a1dc69 still on GitHub (merged); annotated tags phase-4 -> 6375ed1,
+  phase-5 -> 2a202a9, phase-6 -> 31d7b5a, phase-7 -> de94afc, phase-8 -> e344d44, phase-8.2 -> 8a1dc69.
+  Owed: commit "log: session 32 end + summary" (expect 416), then this block (expect 417).
+Bench Map v299 -> v300 (intake result). Open: debug session Terminated?, Breakpoints view empty?, BeaglePlay shut down?;
+  P.6 inputs (current resume + LinkedIn About/Experience text).
