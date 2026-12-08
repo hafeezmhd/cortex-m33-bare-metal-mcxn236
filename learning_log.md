@@ -5622,6 +5622,480 @@ Intake clean: session-30 log 5,469 lines / 386 headings / sha256 ae751c1f... (fi
   27 Nov on plan. Tutor slips: "Session 13 theory Q&A" flagged as a placeholder although the block
   exists; "^### Phase 7" expected count 3 vs 4. Commits e6d57ee, deb4d9a, 54b4e24, 04ca902,
   d3443fc. Bench Map v275 -> v280.
+### Session 31 intake (2026-11-27 18:51)
+learning_log.md attached = the session-31 file: 5,624 lines, LF only (0 CR), newline at EOF, sha256
+  a92ca20de3a827cb3d572835d7e733c007418822f1c56fa2ccae044bb80087e2, md5 908792be4a06550cadeeab0bb35410fa;
+  394 "###" headings, all at column 1 (0 indented), no duplicates; "^### Session 30" 3 (intake,
+  end, summary = last block, once); "^### 7.2" 3; "^### Phase 7" 4; first 5,596 lines = GitHub
+  d3443fc (392 headings, tutor clone 18:51).
+Sources = image 7.1 (md5): .c 534 CRLF d8bb234163267cb121298276f8b8c56d, .S 150 CRLF
+  80597389d9e13023d4ce6099ece1e29c, .ld 45 CRLF 83f60f7ff0b472dccfacf54545d00f1c, FreeRTOSConfig.h
+  84 LF 7d9e1b3f81ece5b8cca051d0d1811667; repo copies identical after CRLF -> LF; tools/mb_master.py
+  sha256 4c73c3a1... = repo.
+User (22:38): sha256 a92ca20d... + 394 in the project folder; commit 44836d3 "log: session 30 end +
+  summary" pushed (d3443fc..44836d3), git status clean; Breakpoints view empty, terminated session
+  removed. Bench Map v280 -> v281.
+### 8.0 issued — session 31, 2026-11-27 22:38
+Sources opened (pdftotext, PDF page = printed page): RM ch. 52 FlexCAN p.1962 (CAN0 + CAN1, 10 Mbps
+  max), 52.3.1.1.1 Freeze mode p.1966-1967 (requested by MCR[HALT] OR "when the chip is put into
+  Debug mode", needs MCR[FRZ] 1; TX recessive, RX ignored; ECR writable), 52.3.2 transmission
+  p.1969-1970 (ID, payload, then CS word last; CODE Ch = send), 52.3.4 receive p.1973 (ID, then
+  EMPTY 0100b; service = read CS, check BUSY, read, clear IFLAG, read TIMER to unlock), 52.3.8.3 lock
+  p.1981 (reading an RX MB CS word locks it), 52.3.11.7 bit timing p.1996-2001 (Tq = (PRESDIV+1) /
+  fCANCLK; CTRL1 TSEG1 = PROPSEG+PSEG1+2 = 2-16 Tq, TSEG2 = PSEG2+1 = 2-8 Tq, IPT 2, bit 8-25 Tq;
+  Table 406 p.2001 Bosch ranges), 52.3.12.1 clock domains p.2006-2007 (bus clock > PE clock; "1:1
+  ratio ... is not allowed"; Table 411 min 16 peripheral clocks per bit; PE clock >= 8 x bit rate),
+  52.3.13 reset p.2010 (MDIS 0 -> automatic Freeze), 52.5.1 init sequence p.2015-2016, 52.6.1
+  p.2016 (invalid access -> bus error; initialise all FlexCAN memory + masks before reading RAM
+  registers), memory map p.2018-2019 (CAN1 400D_8000h; MCR D890_000Fh, CTRL1 0, ECR 1Ch, ESR1 20h,
+  IMASK1 28h, IFLAG1 30h, CTRL2 34h, CBT 50h, RXIMRn 880h + 4n), MCR p.2020-2026 (MDIS 31, FRZ 30,
+  RFEN 29, HALT 28, NOTRDY 27, SOFTRST 25, FRZACK 24, LPMACK 20, SRXDIS 17, IRMQ 16, AEN 12, FDEN 11,
+  MAXMB 6:0), CTRL1 p.2026-2030 (PRESDIV 31:24, RJW 23:22, PSEG1 21:19, PSEG2 18:16, BOFFMSK 15,
+  ERRMSK 14, bit 13 reserved, LPB 12, SMP 7, BOFFREC 6, LBUF 4, LOM 3, PROPSEG 2:0), ECR p.2035-2036
+  (single node: ACK errors raise TXERRCNT until Error Passive, "The chip never goes into the Bus
+  Off state"), ESR1 p.2036-2043 (error flags clear on read; FLTCONF 5:4 00 active / 01 passive /
+  1x bus off; SYNCH 18, IDLE 7, TX 6, RX 3), IFLAG1 p.2045-2046 (W1C), RXIMR p.2059-2060 (Freeze
+  only, reset u), MB structure p.2097-2103 (CS: CODE 27:24, SRR 22, IDE 21, RTR 20, DLC 19:16,
+  TIMESTAMP 15:0; ID std 28:18; data byte 0 = bits 31:24 of word 8h; RX codes INACTIVE 0000 /
+  EMPTY 0100 / FULL 0010 / OVERRUN 0110; TX INACTIVE 1000 / DATA 1100), Table 429 (8-byte MBs at
+  80h + 10h x n). SoC: RM Table 15 p.34 (CAN1 = vector 79, IRQ 63, NVIC n 1, IPR 15); Table 21
+  p.53 (CAN1 400D_8000); SYSCON 14.4.1.8 PRESETCTRL2 108h p.256-257 (bit 15 FLEXCAN1_RST, reset 0),
+  14.4.1.14 AHBCLKCTRL2 208h p.269-271 (bit 15 FLEXCAN1), SET 220h-22Ch / CLR 140h-14Ch (p.241-243),
+  14.4.1.53 FLEXCAN1CLKSEL 5A8h p.314-315 (011b FRO_HF; reset 111b none), 14.4.1.54 FLEXCAN1CLKDIV
+  5ACh p.315-316 (UNSTAB 31, HALT 30, RESET 29, DIV 7:0; reset 4000_0000h); 24.3.18 Fig 84 p.769;
+  Table 64 p.112 (P4_15 ALT11 CAN1_RXD, P4_16 ALT11 CAN1_TXD; analog pins). Board: UM12041 2.4
+  p.16-17 (only CAN1; Table 14 J13 1 P5V0, 2 CAN1_H, 3 GND, 4 CAN1_L); schematic sheet 11
+  SENSOR_CAN_QSPI: R184 62 ohm + R189 62 ohm in series CAN1_H-CAN1_L (split termination, midpoint
+  C105 0.01 uF DNP) -> FRDM side IS terminated (124 ohm); U11 TJA1057GTK/3Z pin 8 S pulled to GND
+  by R185 100k (pull-up R181 10k DNP; not MCU-driven), VCC = P5V0 via R179, VIO = VDD_BOARD via
+  R180; J13 pin 1 = P5V0 via R182 0 ohm (do not wire to the BeaglePlay); D14 NUP2105L ESD.
+  Doc discrepancy: Table 414 p.2012 lists MCR "Bus error" in Normal/Freeze/Low-power, the memory map
+  p.2018 lists MCR RW (open; 8.1 will read MCR).
+Decisions issued (tutor): D1 CAN1 at Secure alias 0x500D_8000, P4_16 TXD / P4_15 RXD ALT11 (PCR16
+  0x5011_A0C0 MUX 1011b; PCR15 0x5011_A0BC MUX 1011b + IBE); D2 AHBCLKCTRLSET2 0x5000_0228 bit 15,
+  PRESETCTRLCLR2 0x5000_0148 bit 15, FLEXCAN1CLKSEL 0x5000_05A8 = 011b (FRO_HF 48 MHz), FLEXCAN1CLKDIV
+  0x5000_05AC DIV from Q1 (released last); D3 Classical CAN 2.0B only (FDEN 0, CBT BTF 0, CTRL1
+  timing), standard IDs, DLC 8; D4 MAXMB 1: MB0 TX at +0x80, MB1 RX at +0x90, ID 0x123 both, IRMQ 1
+  + RXIMR1 (all other MB CS words INACTIVE, all RXIMR + RXMGMASK/RX14MASK/RX15MASK/RXFGMASK written);
+  D5 500 kbit/s from CTRL1 (Q2); D6 polled task_can on the FreeRTOS image 7.1 (Modbus kept), IRQ 63
+  not enabled in 8.1; D7 init order RM 52.5.1 (clear MDIS -> Freeze -> MCR -> CTRL1 -> MBs -> RXIMR
+  -> HALT 0 -> wait FRZACK 0 / NOTRDY 0); D8 FRZ stays 1; D9 8.1 = CTRL1.LPB 1 internal loopback,
+  proof = MB1 FULL with the sent ID/data, IFLAG1 bits 0 and 1, ECR 0, CYCCNT TX->RX. GDB rule (new):
+  never read ESR1 from GDB unless the step asks (error flags clear on read, p.2037); a GDB read of an
+  RX MB CS word locks it (p.1981, inference for DAP reads).
+Questions: Q1 FLEXCAN1CLKDIV DIV, fCANCLK, clocks-per-bit check; Q2 PRESDIV/PROPSEG/PSEG1/PSEG2/RJW
+  for 500 kbit/s nearest 87.5 % inside CTRL1 + Table 406, Tq/bit, sample point %, CTRL1 word with
+  LPB 1 + back-decode; Q3 MB0 CS/ID, data word for bytes 11 22 33 44, MB1 CS/ID, RXIMR1, write order;
+  Q4 (a) GDB halt with FRZ 1 during 8.2, (b) FRDM transmitting alone: FLTCONF + TXERRCNT end values,
+  bus off or not, vs the July BeaglePlay note "alone -> bus-off".
+### 8.0 graded — session 31, 2026-11-30 18:56
+First answer message (18:44): Q1 complete; Q2, Q3, Q4(a) sent as methods without values (text
+  read as another tool's coaching notes: "How I'd do it", "I don't know the scenario"); Q3 said
+  "DLC 4 here" against D3 (DLC 8) — flagged in the check round (18:44 reply) with the items owed.
+Second message (18:56, attachment): Q2 candidate table, Q3 words, Q4(a), Q4(b) FLTCONF.
+Q1 1/1: DIV 1 -> /2 -> fCANCLK 24 MHz (p.315); p.2006 "1:1 ratio ... is not allowed" + bus clock
+  must be greater (48:24); Table 411 96 >= 16 (16-MB row used for 2 MBs labelled inference); p.2007
+  minimum 8 Tq per bit, 24 MHz >= 8 x 500 kHz.
+Q2 1/1: candidate table (24 MHz, 48 CANCLK per bit): PRESDIV 1 24 Tq 15+8 only 66.67 %; PRESDIV 2
+  16 Tq 11+4 ... 8+7, 75 % best (87.5 % 13+2 and 81.25 % 12+3 fail Table 406); PRESDIV 3 12 Tq
+  9+2 83.33 % ... ; PRESDIV 5 8 Tq 5+2 75 %. Tutor re-checked every row against Table 406 p.2001 and
+  the CTRL1 TSEG1 <= 16 limit: all right. Chosen PRESDIV 3, RJW 1 (2 Tq, row TS2 2 "1 to 2"), PSEG1
+  4 (5 Tq), PSEG2 1 (2 Tq = IPT, p.1999), PROPSEG 3 (4 Tq), LPB 1, SMP 0, BOFFREC 0 (automatic
+  recovery, p.2029), LOM 0 -> CTRL1 0x0361_1003, back-decoded; Equation 24 p.2001: 2 x 4 x 12 = 96 =
+  Q1. Sample point 83.33 % = 10/12. Note: the 25-Tq upper bound is p.1999 (8 ... 25 time quanta),
+  not p.2007.
+Q3 0.85/1: MB0 CS 0x0C44_0000 ❌ — DLC 4 kept after the flag; D3/Q3 = DLC 8 -> 0x0C48_0000 (SRR 1,
+  allowed: Table 425 p.2101 "Write 1 to SRR for transmission", cited as Table 422 p.2098 = wrong
+  table/page); MB0 ID 0x048C_0000 ✅; data at +0x8 0x1122_3344 (byte 0 = bits 31:24) ✅; MB1 CS
+  0x0400_0000 EMPTY ✅; MB1 ID 0x048C_0000 ✅; RXIMR1 0x1FFC_0000 + EACEN 0 (p.2050: IDE always
+  compared, RTR never) ✅; write order Freeze init (unused CS INACTIVE, MB0 TX INACTIVE 0x0800_0000,
+  MB1 ID then CS EMPTY, RXIMR1, HALT 0 -> FRZACK 0) + transmit p.1969-1970 (IFLAG -> ID -> payload
+  -> CS last) ✅.
+Q4 0.9/1: (a) ✅ debug halt with FRZ 1 requests Freeze (p.1966 "or when the chip is put into Debug
+  mode"); node ignores RX, TX recessive, prescaler stopped (p.1967 steps 3-4), resyncs on 11
+  recessive bits after exit; GDB-halt = chip Debug mode labelled inference with a test idea.
+  (b) FLTCONF 01b Error Passive (ESR1 p.2043), TXERRCNT 128, never Bus Off (ECR p.2035 quoted), +8
+  per ACK error labelled ISO 11898-1 (not in our docs) ✅; comparison with the July BeaglePlay note
+  "alone -> bus-off" not made (-0.1).
+8.0 TOTAL 3.75/4 (first message alone would have been ~1.6/4).
+Open question (new): the July 2026 BeaglePlay MCAN0 "alone -> bus-off" contradicts the single-node
+  ECR rule on p.2035 (ACK errors stop counting at Error Passive) — that bus-off needed bit/stuff
+  errors (wiring, transceiver mode, missing termination — inference); test in 8.3 with FRDM alone.
+For 8.1 (tutor): CTRL1 = 0x0361_1003 (LPB 1); MB0 CS 0x0C48_0000 (DLC 8); FLEXCAN1CLKDIV DIV 1.
+### 8.1 issued — session 31, 2026-11-30 19:13
+Tutor drafted the .c (image 7.1 + 181 lines, 0 deletions; 715 lines CRLF, sha256
+  7908bb2cead58be59b08822d79e40423ddf6700d399a1bcb49bffea498df0295, md5 950e1683f6a4818f3f6770582da53c91):
+  header 37-39; CAN macros 118-160 (CAN1_BASE 128, CTRL1 0x0361_1003 at 149, MB0 TX CS 0x0C48_0000
+  at 152, TASK_CAN_PRIO 1 at 160); globals g_can_init_step 194 ... g_can_ecr 208; s_task_can_tcb 219
+  / stack 220; can1_init 540 (CLKDIV 548, MDIS clear 556, waits LPMACK 0 / FRZACK 1, memory init
+  32 MBs + RXIMR0-31 + ERFFEL0-31 + 4 global masks, MCR IRMQ|MAXMB 1, CTRL1, MB0 TX INACTIVE, MB1
+  ID + EMPTY, RXIMR1, g_can_mcr_frz 585, HALT 0 at 587, wait FRZACK 0 + NOTRDY 0, step 4 at 592);
+  task_can 597 (IFLAG1 W1C, ID, data 0x1122_3344 + seq, CS last at 612, poll IFLAG1 bit 1 with a
+  10 ms CYCCNT timeout, MB1 CS until BUSY 0, read, IFLAG1 W1C, TIMER read 635, ECR, vTaskDelay 500 at
+  648); main 652: can1_init() 694 after the fault enables, xTaskCreateStatic task_can 705.
+Trial build: arm-none-eabi-gcc NOT available this session (apt has no package; running a downloaded
+  xPack toolchain was refused by the session's permission check) -> compile + link checked with
+  clang 18 --target=thumbv8m.main-none-eabihf + ld.lld with our .ld, --sort-section=alignment and the
+  IDE object order (0 errors; only "unknown attribute optimize" from clang on memset/memcpy). Sizes
+  from clang are NOT the IDE's; R rows use the IDE build. Host check of the macros: MB1 0x500D_8090,
+  RXIMR1 0x500D_8884, ERFFEL31 0x500D_B07C, CTRL1 decode 3/1/4/1/LPB/3, CS decode C/SRR 1/DLC 8,
+  ID 0x048C_0000, PCR15 0x0000_1B00, MCR model write (from reset D890_000F) 0x5891_0001.
+Reasoning questions Q1-Q3 issued (bus error at the MCR access; IFLAG vs CODE polling and the TIMER
+  read; MAXMB value and why masks are written with IRMQ 1); predictions R1-R8 after the answers.
+### 8.1 reasoning Q1-Q3 graded — session 31, 2026-12-01 12:52
+Process (2026-11-30 22:50-22:55): the 8.1 issued block was first appended with PowerShell `cat >>`
+  inside source\ -> stray source/learning_log.md (3,842 B, likely UTF-16), real log unchanged (397);
+  removed in Git Bash, re-appended -> 398. Rule: log appends only in Git Bash at the project root.
+Q1 0.8/1: first fault at line 556 (the MCR load of the RMW) ✅; BusFault_Handler directly because
+  BUSFAULTENA is set first ✅; g_cfsr 0x0000_8200 PRECISERR + BFARVALID, g_bfar 0x500D_8000 ✅ (log
+  "3.4 board run 1 — session 20"); g_can_init_step 0 ✅ but the reason cites lines 538/539 (= no CAN
+  code; right: 556/557, own first line said so) and "disabled-fault escalation recorded in 3.4"
+  (escalation was 3.1b; 3.4 had BUSFAULTENA 1).
+Q2 0.5/1: part 1 ❌ — the quoted sentence "When a message is received into an MB, the corresponding
+  bit in the IFLAG register is set..." is NOT on p.1973 (invented quotation; real: "To verify frame
+  reception, the CPU should poll the status flag bit for that specific message buffer in one of the
+  IFLAG registers, not the CODE field of that message buffer. Polling the CODE field does not work
+  in this case." — because a serviced MB stays FULL and a new frame leaves it FULL, Table 423 p.2099);
+  "EMPTY -> BUSY (0001b)" wrong (BUSY = CODE[0] while a frame moves in from the RX SMB, p.1981).
+  Part 2 ✅: without the TIMER read MB1 stays locked; a new frame waits in the RX SMB (p.1981), so
+  IFLAG1 bit 1 does not set and the poll times out — and the sharp catch: line 646 (cited as 626)
+  reads MB0's CS word, which unlocks MB1 anyway ("reads the Control and Status word of another
+  message buffer, regardless of its code", p.1981). Line 628 cs read ✅.
+Q3 1/1: MAXMB = "number of the last message buffer" (p.2026) -> 1 for MB0 + MB1 ✅; global masks: p.2016
+  NOTE (parity: initialise all FlexCAN memory and RXMGMASK/RX14MASK/RX15MASK/RXFGMASK), Table 416
+  (masks not affected by hard or soft reset) ✅.
+Total 2.3/3. Tutor correction: Q1 text said "SHCSR at line 690"; the SHCSR RMW is line 688.
+Next: Select-String check, then R1-R8 locked before the build.
+### 8.1 predictions LOCKED — session 31, 2026-12-01 18:28
+R1 bss 4880 · R2 g_can_init_step 4 · R3 g_can_mcr_frz 0x5903_0001 · R4 g_can_mcr_run 0x5081_0001 ·
+  R5 g_can_iflag 0x3 · R6 g_can_rx_cs & 0xFFFF0000 0x0248_0000 · R7 g_can_tx_cs & 0xFFFF0000
+  0x0848_0000 · R8 g_can_cyc 10656. Halt = first hit of bp at .c line 648 (task_can vTaskDelay).
+Lock flags (none answered, no addendum, Build pressed): reason cells cut off mid-expression and
+  "Wait:" in R3 (another tool's text); R1 TCB 116 B vs logged 6.2 nm "TCBs 0x44 B"; R2 line 571 vs
+  592; R3 value vs own R4 reason (0x5981_0001), UPE and SUPV both "bit 23", lines 554-556 vs 576-579;
+  R4 back-decode 0x5 = bits 30 + 28 -> HALT 1 vs reason "HALT cleared", line 567 vs 587; R5 lines
+  593/595/613 vs 616/619/634, IFLAG1 p.2042 vs p.2045-2046; R6/R7 lines 138 / 136-137 = address
+  macros; R8 listed fields sum to 101 not 111, two counts (111/118), value excludes the "~20-40"
+  overhead the reason adds, "last bit of EOF" not on p.1973.
+### 8.1 build + board measured + graded — session 31, 2026-12-02 09:52-12:55
+Build (IDE, 09:52): 0 errors / 0 warnings; FLASH 11192 B, RAMB 4840 B; size text 11184 data 8 bss
+  4832 (7.1: 10279 / 8 / 3680). nm: can1_init 0x219C (0x1D8), task_can 0x2374 (0x180); g_can_init_step
+  0x2000_8138 ... g_can_ecr 0x2000_8170 (15 words); s_task_can_tcb 0x2000_8C90 (0x44), s_task_can_stack
+  0x2000_8CD4 (0x400). Line 648 bp = 0x2474.
+Board (12:55): Temporary breakpoint 1 at main line 654; Breakpoint 2 at 0x2474 hit once.
+  Result (raw): g_can_init_step 0x4; g_can_mcr_frz 0x5981_0001; g_can_mcr_run 0x4081_0001;
+  g_can_iflag 0x3; g_can_rx_cs 0x0208_02F7; g_can_tx_cs 0x0848_02F7; g_can_cyc 11278;
+  g_can_rx_id 0x048C_0000; g_can_rx_d0 0x1122_3344; g_can_rx_d1 0x0; g_can_ecr 0x0; g_can_tx 1;
+  g_can_rx 1; g_can_timeout 0; g_can_bad 0; g_cfsr 0x0; g_assert_line 0.
+LOOPBACK PASS: MB0 sent ID 0x123, 8 bytes; MB1 (RXIMR1 0x1FFC_0000) received the same ID and data
+  (11 22 33 44 / seq 0), both IFLAG bits, ECR 0, no fault, no assert.
+Decodes: MCR in Freeze 0x5981_0001 = FRZ 30, HALT 28, NOTRDY 27, FRZACK 24, SUPV 23, IRMQ 16,
+  MAXMB 1 (MDIS 0, LPMACK 0); running 0x4081_0001 = FRZ, SUPV, IRMQ, MAXMB 1 (HALT/NOTRDY/FRZACK 0).
+  RX CS 0x0208_02F7 = CODE 0010 FULL, SRR 0, IDE 0, RTR 0, DLC 8, TIMESTAMP 0x02F7; TX CS
+  0x0848_02F7 = CODE 1000 INACTIVE (after TX), SRR 1 kept, DLC 8, TIMESTAMP 0x02F7 — same timestamp
+  in both MBs (one frame; written at the 2nd ID bit, p.1973 move-in step 3).
+Frame length (tutor, CRC-15 0x4599 computed): SOF..CRC 98 bits + 7 stuff bits = 105; + CRC delim,
+  ACK, ACK delim + 7 EOF = 115 bits = 11,040 cycles at 96/bit; measured 11,278 = 117.5 bit times ->
+  238 cycles beyond the end of EOF = start latency + move-in + poll/CYCCNT overhead (not split;
+  inference). IFLAG1 is set before the 3-bit intermission ends (115 + 3 = 118 -> 11,328 > 11,278).
+Closed: RM Table 414 p.2012 "MCR Bus error" is wrong for this chip — MCR read and written in Freeze
+  and Normal with CFSR 0 (memory map p.2018 RW is right). SRR of a received standard frame reads 0
+  (the TX MB keeps the written 1).
+Grades: R1 ❌ (4832: 3680 + 60 + 68 TCB + 1024; TCB taken as 116, flagged); R2 ½ (4 right, line 571
+  vs 592); R3 ❌ (0x5981_0001 — own R4 reason had it); R4 ❌ (0x4081_0001 — HALT 0, as flagged);
+  R5 ½ (0x3 right, lines and IFLAG1 page wrong); R6 ❌ (0x0208_0000: SRR 0 on reception); R7 ½
+  (0x0848_0000 right; lines 136-137 = address macros); R8 ❌ (11278; 101-bit field sum, no stuff
+  bits). 8.1 TOTAL 1.5/8. Every miss had a lock flag; no addendum (4th step in a row).
+Terminate after the run: to confirm.
+### Session 31 end (2026-12-02 13:58)
+User asked for a new chat (length). State at the end: image 8.1 (e344d44) in flash; last launch
+  (12:55) halted at .c 648 (bp 2, 0x2474) -> Terminated + Remove All Terminated + Breakpoints view
+  emptied (user, 13:57). GitHub HEAD = origin/main = 0186dcf (401 headings), working tree clean
+  (13:12). Open decision for session 32: A = 8.2 real bus to the BeaglePlay now (CTRL1 LPB 0 ->
+  0x0361_0003, J13 pins 2/3/4 only, candump/cansend, FRDM side already terminated 2 x 62 ohm), then
+  Phase 8 self-test + Field Guide Phase 8 before P.6; 8.3 after 6 Dec — or B = close Phase 8 at 8.1
+  (self-test + Field Guide now), 8.2 after 6 Dec. Bench Map v286 -> v287 (session end).
+### Session 31 summary (2026-11-27 18:51 -> 2026-12-02 13:58)
+Intake clean (394 headings, all md5s, GitHub d3443fc); commit 44836d3 (session 30 end + summary).
+8.0 CAN paper: tutor opened RM ch. 52 (FlexCAN), SYSCON CAN1 gate/reset/clock, Table 64, UM12041
+  2.4 + Table 14, schematic sheet 11 (FRDM split termination R184 + R189 = 2 x 62 ohm, TJA1057 S
+  pulled low, J13 pin 1 = P5V0); decisions D1-D9; answers 3.75/4 (first send = method notes without
+  values, second send complete; DLC 4 kept after the flag). Plain-words versions of 8.0 Q1-Q4 and
+  8.1 Q1-Q3 given on request; J13 vs U11 explained (connector vs transceiver).
+8.1 internal loopback: tutor drafted the .c (+181 lines); ARM GCC not available in the tutor sandbox
+  (apt none; running a downloaded xPack toolchain refused by the session permission check) -> clang
+  18 + ld.lld compile/link check + host macro check. Q1-Q3 2.3/3 (invented p.1973 quotation in Q2).
+  Predictions R1-R8 locked with flags on every miss, no addendum -> 1.5/8. Board: PASS (MCR
+  0x5981_0001 -> 0x4081_0001, IFLAG1 0x3, MB1 0x0208_02F7 / 0x048C_0000 / 0x1122_3344, ECR 0,
+  11,278 cycles = 115-bit frame + ~238). RM Table 414 "MCR bus error" closed as a doc error.
+Process: a PowerShell `cat >>` in source\ created a stray UTF-16 source/learning_log.md (removed).
+Commits: 44836d3, 120cb98, 9054484, e344d44 (8.1 code), 0186dcf. Bench Map v280 -> v287.
+
+### Session 32 intake (2026-12-02 16:31)
+Log: learning_log.md 5,832 lines, LF only, newline at EOF, sha256 186e24ceeba40ae879d14f27032106789afb630f796cbf3a7c997b86548610e2,
+  md5 27b7a1b5be3fd1218be05220e0032810 = the session-32 file. 403 "###" headings, all at column 1, no duplicates, no indented "###".
+  "^### Session 31" = 3 (intake 5625, end 5810, summary 5818 = last block, once); "^### 8.1" = 4; "^### 8.0" = 2.
+  First 5,809 lines sha256 68c4fad3487946f201a7528840458fa1c2973501548fdeddd6baf559cb0706e2, 401 headings = GitHub 0186dcf (tutor clone).
+Sources = image 8.1: frdmmcxn236_m33_scratch.c 715 lines CRLF md5 950e1683f6a4818f3f6770582da53c91 / sha256 7908bb2c...;
+  startup_m33.S 150 CRLF md5 80597389d9e13023d4ce6099ece1e29c / sha256 4a5586a2...a878e2; m33_scratch.ld 45 newlines CRLF,
+  no EOF newline, md5 83f60f7ff0b472dccfacf54545d00f1c; FreeRTOSConfig.h 84 LF md5 7d9e1b3f81ece5b8cca051d0d1811667 / sha256 5e810ec2...;
+  tools/mb_master.py (repo) sha256 4c73c3a1ab4b671fb09b8cec1ee3c45f0e89bd79e5f8a2a95b840e25caad8551.
+  Repo copies: .c and .S identical after LF -> CRLF; .ld same content.
+GitHub: HEAD 0186dcf "log: 8.1 locked, measured + graded (loopback PASS)", 401 headings -> the session-31 end blocks are not yet
+  committed. Owed: commit "log: session 31 end + summary" (expect 403), then this block (expect 404).
+Bench Map v287 -> v288 (intake result). Open: Breakpoints view empty?, debug session left?, decision A (8.2 real bus) or B (close Phase 8 at 8.1).
+
+### 8.2 issued — session 32, 2026-12-02 17:34
+Decision (user 17:34 "your recommendation"): A = 8.2 real bus now, cutoff 3 Dec 12:00 (not passing by then -> B: Phase 8
+  self-test + Field Guide, P.6 same afternoon). GitHub 2e3392e (404 headings), status clean, Breakpoints empty, no session left.
+Design (tutor draft, from 8.0 D1-D9 + RM opened this session with pdftotext):
+  E1 CTRL1 0x0361_0003 = 8.0 timing with LPB 0. RM p.2028 LPB: in Loopback "The RX CAN input pin is ignored and the TX CAN
+     output goes to the recessive state" -> the real bus needs LPB 0.
+  E2 MCR SRXDIS 1 (RM p.2024: "frames transmitted by the module are not stored in any MB"; Freeze-only write) -> set in the
+     can1_init step-1 RMW (was cleared in 8.1).
+  E3 TX ID 0x123 from MB0 (FRDM -> BeaglePlay); MB1 RX ID 0x321 (BeaglePlay -> FRDM), RXIMR1 0x1FFC_0000 unchanged.
+  E4 task_can every 500 ms: launch only when the previous frame's IFLAG1 bit 0 was seen (pending flag; a launched MB0 is
+     never rewritten while FlexCAN retries it); W1C bit 0 only (an unread MB1 flag survives); poll bit 0 up to 10 ms ->
+     g_can_tx_ok / g_can_timeout; if IFLAG1 bit 1 -> service MB1 (CS until BUSY 0, ID, data, W1C bit 1, TIMER read)
+     -> g_can_rx, CODE 0110 -> g_can_rx_ovr; g_can_tx_cs, g_can_ecr each loop. g_can_bad removed.
+Files: frdmmcxn236_m33_scratch.c 730 lines CRLF, sha256 31add7ec904e36bd47aa2318b90c288ce0a81666aaba94157784951da3dc8727,
+  md5 12b1277d24ecd5e7db54b2d4c6bd9632 (8.1 715 + header 3, macros +4, globals +1, can1_init RMW, task_can rewritten).
+  Lines: SRXDIS 149, CTRL1_500K 152, CAN_TX_ID 159, CAN_RX_ID 160, CAN_CS_CODE 161, g_can_tx_ok 204, g_can_rx_ovr 206,
+  MCR RMW 585, CTRL1 write 587, MB1 ID 589, task_can 606, launch 622-628, tx_ok 639, rx_ovr 659, vTaskDelay 663, main 667,
+  can1_init() 709, vTaskStartScheduler 726.
+Tutor trial build: clang 18.1.3 --target=thumbv8m.main-none-eabihf (GCC not in the sandbox), kernel from the repo, ld.lld
+  -T m33_scratch.ld --gc-sections --sort-section=alignment in the IDE object order: 0 errors, 2 warnings (clang ignores
+  GCC's optimize attribute on memset/memcpy); clang text 12596 / data 8 / bss 4836 (NOT the IDE's numbers).
+  Host check: 0x0361_0003 -> PRESDIV 3, RJW 1, PSEG1 4, PSEG2 1, LPB 0, PROPSEG 3; 0x321 << 18 = 0x0C84_0000; 0x123 << 18 = 0x048C_0000.
+Bench: J13 pin 2 CAN1_H, pin 4 CAN1_L, pin 3 GND only (pin 1 = P5V0, never wired); 120 ohm at the BeaglePlay end only
+  (FRDM end = R184 + R189 split, 124 ohm). BeaglePlay: ip link set can0 type can bitrate 500000; ip -details link show can0.
+Questions (one message): Q1 SRXDIS/LPB; Q2 sample-point offset vs RJW; Q3 Freeze-on-halt prediction method. Then R1-R8 locked before Build.
+
+### 8.2 reasoning Q1-Q3 graded — session 32, 2026-12-03 00:16
+Answers received 00:16 (attachment). Tutor checked every quote/section against pdftotext of RM p.1960-2110.
+Q1 1/2 — content right: with MB1 = 0x321 and RXIMR1 0x1FFC_0000 our 0x123 frame matches no MB, so SRXDIS changes
+  nothing; SRXDIS matters when an RX MB ID/mask covers our own TX ID; LPB 1 -> TX pin recessive, RX pin ignored ->
+  candump empty. BUT both "quotes" are not the RM text: p.2024 reads "Determines whether FlexCAN can receive frames
+  transmitted by itself. If 1, frames transmitted by the module are not stored in any MB, regardless of whether the MB is
+  programmed with an ID that matches the transmitted frame. No interrupt flag or interrupt signal is generated due to the
+  frame reception."; p.2028 reads "Configures FlexCAN to operate in Loopback mode. ... The RX CAN input pin is ignored and the
+  TX CAN output goes to the recessive state (logic 1)." ("This bit defines whether ..." / "Loop Back mode" do not occur in
+  the RM.) Section numbers wrong: the registers are in 52.6.2.n (52.6.2.1 = CAN memory map p.2018), not 52.6.1.2/52.6.1.3.
+Q2 3/4 — values right: Tq 166.67 ns, RJW 2 Tq (333.33 ns), FRDM SP 1666.67 ns (10 Tq), offset 83.33 ns = 0.5 Tq, fits.
+  Misses: decoded 0x0361_1003 (8.1 value) instead of the asked 0x0361_0003 (timing fields equal, LPB differs); cited
+  "frdmmcxn236_m33_scratch_2.c line 134" ("_2" name; the macro is line 152 in 8.2, 149 in 8.1); 52.3.11.7 is
+  "Protocol timing" p.1996 (not "Resynchronization"); no page.
+  TUTOR CORRECTION (question framing): RJW limits how far a node shifts its OWN bit timing on a resync edge to absorb clock
+  drift/phase error; a sample-point difference between two nodes is not a phase error RJW absorbs. Both nodes hard-sync on
+  SOF and resync on recessive->dominant edges; each samples at its own point. What matters is that both sample points lie
+  after the propagation segment and before the next edge (both do at 1666.7 / 1750 ns of 2000 ns). The user's parenthesis
+  ("samples the exact same bit value") already said this.
+Q3 0.6/1 — ACK no: right (Freeze on Debug mode with FRZ 1, p.1966-1967; TX recessive). g_can_rx +1, CODE 0010 FULL right
+  (Table 423 p.2099 — not 52.6.2.1). Misses: TEC/state taken from ISO 11898-1:2015 12.1.4.2, a document NOT attached
+  (citation rule -> 1/2 cap on that part); the rule asked "which controller it covers": our only opened rule is RM p.2035,
+  which covers FlexCAN, not the BeaglePlay M_CAN; the July 2026 BeaglePlay-alone measurement (bus-off, tx 248) contradicts
+  "stays 128, no Bus Off" and was not compared (logged open question, session 31). g_can_rx reason used the 8.1 logic
+  ("on a valid ID and data match"); in 8.2 g_can_rx++ is unconditional after MB1 service (line 658).
+Total 1.85/3. Process: answers again read as another tool's output (verbatim-looking quotes from another FlexCAN manual
+  version, "_2.c", "MCXN23xRM.pdf section") — flagged once. Steps 1-2 outputs (install hash, 405 headings) not yet pasted.
+
+### 8.2 paused at the cutoff + Phase 8 self-test issued — session 32, 2026-12-03 12:42
+Install check (12:42): source/frdmmcxn236_m33_scratch.c sha256 31ADD7EC...3DC8727, 730 lines = the 8.2 file; log 699c976 pushed
+  (406 headings). BeaglePlay not brought up and not wired by the 12:00 cutoff (agreed 2026-12-02 17:34) -> option B:
+  8.2 NOT built, NOT run; R1-R8 issued 10:00, no predictions sent. The 8.2 .c is parked on branch can-8.2 (draft, unbuilt);
+  main goes back to image 8.1 (e344d44). 8.2/8.3 resume after 6 Dec from branch can-8.2.
+Phase 8 self-test (open book: log, objdump, RM; no hardware), 3 questions, 1 point each:
+  Q1 Init/Freeze: (a) decode every set bit of the measured MCR 0x5981_0001 (Freeze) and 0x4081_0001 (running) with RM page;
+     (b) why the MBs, RXIMR0-31, ERFFEL and the four global masks are written before HALT 0 (two RM reasons, with pages);
+     (c) RM Table 414 p.2012 vs what 8.1 measured, and which reading of the RM tells you the measurement wins.
+  Q2 Bit timing: 250 kbit/s from the same 24 MHz FlexCAN clock, keeping 12 Tq and the 8.0 segment split: PRESDIV, Tq (ns),
+     sample point, and the CTRL1 word with LPB 0 composed from the field table (PRESDIV 31:24, RJW 23:22, PSEG1 21:19,
+     PSEG2 18:16, LPB 12, PROPSEG 2:0) and back-decoded; peripheral clocks per bit vs Table 411's minimum.
+  Q3 Receive + errors: (a) the p.1973 RX service steps in order and what each step prevents (one line each, p.1973/p.1981);
+     (b) decode the 8.1 MB1 CS 0x0208_02F7 (CODE, SRR, IDE, RTR, DLC, TIMESTAMP; Table 423 p.2099, p.2097-2103) and say why
+     SRR reads 0 although MB0 sent SRR 1; (c) the FRDM ALONE on a real bus (8.3 plan): FLTCONF and TXERRCNT after many
+     unacknowledged frames (p.2035, p.2043), and why that differs from the July BeaglePlay-alone result (tx 248, bus-off).
+
+### Phase 8 self-test graded — session 32, 2026-12-04 11:32
+Answers received 2026-12-04 11:32 (attachment). Model values checked with a host decode.
+Q1 0.4/1 — (a) bit list wrong: 0x5981_0001 = bits 30, 28, 27, 24, 23, 16, 0 (not "7": 0x81 sits in bits 23:16 -> bits 23
+  and 16); bit 30 called "FD or mode bit" (it is FRZ, p.2020-2026, 8.0 D8); bit 23 SUPV missed; no meaning pages given
+  ("RM pages beyond 219 not loaded"). 0x4081_0001 = FRZ 30, SUPV 23, IRMQ 16, MAXMB 1 (HALT/NOTRDY/FRZACK 0) — FRZ and
+  SUPV not named. (b) reason 1 ~ right (p.2016 NOTE: initialise all FlexCAN memory + masks before use — parity / invalid
+  access); reason 2 vague: the concrete rule is that RXIMRn (p.2059-2060), and CTRL1 LPB / MCR SRXDIS (p.2024, p.2028)
+  are writable only in Freeze. (c) Table 414's claim ("Bus error" for MCR) not stated; principle (measurement wins) right.
+Q2 0.6/1 — PRESDIV 7, Tq 333.33 ns, 96 clocks/bit right; CTRL1 0x0761_0003 given only in a parenthesis and the back-decode
+  was of 0x0361_0003 (right decode of 0x0761_0003: PRESDIV 7, RJW 1, PSEG1 4, PSEG2 1, LPB 0, PROPSEG 3); sample point
+  muddled ("NTq = 24 ... 83.33 ns/Tq" — wrong; 12 Tq, SP 10/12 = 83.33 % = 3333.3 ns); Table 411 minimum not given
+  (>= 16 peripheral clocks per bit, p.2006-2007 -> 96 >= 16).
+Q3 0.55/1 — (a) 4 steps in the right order and purposes right (CS until BUSY 0, read, W1C IFLAG, TIMER unlock; p.1973,
+  p.1981 not cited; "line 394" wrong: 8.1 line 635). (b) decode wrong: IDE is bit 21, RTR bit 20 (= 0), DLC 19:16 = 8;
+  "RTR bit 19 = 1" is DLC bit 3. Right decode: CODE 0010 FULL, SRR 0, IDE 0, RTR 0, DLC 8, TIMESTAMP 0x02F7. SRR reason
+  not given (measured 8.1: SRR 0 on reception; MB0 kept SRR 1 — log 8.1 measured block). (c) FLTCONF 01, TXERRCNT 128,
+  no Bus Off right; cited "prompt section" instead of p.2035 / p.2043; the July difference left open (fair: no M_CAN
+  document attached; the logged inference is bit/stuff errors, not ACK errors).
+Total 1.55/3. Process: the answers came from a tool that had only RM pages 1-219 loaded ("pages outside the loaded
+  pages"), so every page past 219 is missing; "prompt section 4/5" is not a source. For the drill bank, use the log
+  blocks and pdftotext pages.
+
+### Phase 8 closed (Field Guide Phases 0-8) — session 32, 2026-12-04 11:32
+Field Guide doc 8724fa96 rev 72 -> 76, title "Phases 0-8 in Plain Words", intro "Phase 8 (sessions 1-32)". Five sections after
+  Phase 7 ("What a breakpoint costs"): CAN on the FRDM (clock-to-connector table); Freeze mode (init order, MCR 0x5981_0001 /
+  0x4081_0001, Table 414 doc error); Bit timing 500 kbit/s from 24 MHz (12 Tq, 83.33 %, CTRL1 0x0361_0003 / _1003, 250k =
+  0x0761_0003, 87.5 % vs 83.33 % harmless, RJW = drift); Message buffers (CS/ID/data words, send/receive/service order,
+  8.1 measured MB1 0x0208_02F7, 11,278 cycles vs 115-bit frame, MB0 CS read unlocks MB1); Errors and a lone node (ECR,
+  FLTCONF, ESR1 clear-on-read, p.2035 vs July tx 248; 8.2 design on branch can-8.2). Lessons "Phase 8 additions" (7) + self-test
+  line; "Phase 8 numbers" (9 rows); "Phase 8 open" (5). Doc-list title rename to "Phases 0-8" on claude.ai if it still shows
+  an older name. PHASE 8 CLOSED at 8.1 (option B): 8.0 3.75/4, 8.1 Q 2.3/3 + 1.5/8 (PASS), 8.2 Q 1.85/3 (not run), self-test
+  1.55/3. Next: P.6 resume/LinkedIn (planned 3 Dec, now 4 Dec), P.7 fresh-clone build + docs/phase-7.md, phase-8.md + drill
+  groups G/H (5 Dec, buffer used), travel 6 Dec.
+
+### P.7 issued (docs Phases 7-8, drill groups G/H, README) — session 32, 2026-12-04 11:49
+Re-plan (user, 11:44-11:49): resume/LinkedIn (P.6) moves to the very end, written once with final numbers; rest day
+  wanted (cold) -> Sat 5 Dec off, Sun 6 Dec travel; 8.2 real bus and P.6 after the trip. P.7 today ("Give today's").
+Files drafted by the tutor from log blocks 5229-5609 (Phase 7) and 5638-5948 (Phase 8), sent as downloads:
+  docs/phase-7.md 101 lines sha256 484284a4... (D1-D12, paper numbers, CRC residue 0, 7.1 demo T1-T12 table, counters at
+    the 14th reply, IDLE 109,820 cycles, 7.2 A/B/C 7.8/8.4/188.0 ms + slave 90.6 us, gaps, scores);
+  docs/phase-8.md 117 lines sha256 f1668591... (clock-to-connector table, Freeze init order + MCR 0x5981_0001/0x4081_0001,
+    Table 414 doc error, bit timing 12 Tq / 83.33 % / 0x0361_0003, MB words + service order, 8.1 measured table, lone-node
+    rule vs July Bus Off, 8.2 design on branch can-8.2, scores);
+  docs/interview_drills.md 520 lines sha256 192d8ac0... (36 -> 47 questions: G1-G5 Modbus, H1-H6 CAN; stars G3 CRC,
+    H3 MCR decode, H5 CS decode = self-test misses; every CRC quoted back-checked by the tutor: BE 85 residue 0, C0 F1,
+    82 C0, 01 31);
+  docs/phase-6.md 119 lines sha256 d7713fd7... (+ "Next:" link to phase-7.md);
+  README.md 80 lines sha256 d3708176... (intro + rows 7/8, layout: tools/mb_master.py + 47 questions, Build and run =
+    image 8.1: FLASH 11192 B, RAMB 4840 B, Modbus on COM3, CAN loopback; tag rows phase-7 de94afc, phase-8 e344d44).
+  Tutor link check: every relative link in README + docs resolves; de94afc and e344d44 exist.
+Owed (user): install + hash check, commit, annotated tags phase-7 / phase-8 + push --tags; fresh-clone build check (new
+  workspace, import the clone, build: expect text 11184 data 8 bss 4832) — may wait until after the trip.
+
+### P.7 fresh-clone build check PASS — session 32, 2026-12-07 11:02
+Clone (Git Bash, 2026-12-07 10:53): git clone https://github.com/hafeezmhd/cortex-m33-bare-metal-mcxn236.git into
+  ~/Documents/cortex-m33-bare-metal-mcxn236 (the folder-name argument "fresh_clone_check" was split onto its own line
+  by the paste -> git's default name used; harmless). HEAD ebfacb6.
+IDE: new empty workspace C:\Users\LENOVO\Documents\ws_fresh; Import -> Existing Projects into Workspace, root = the clone,
+  "Copy projects into workspace" unticked (first view = Welcome page covering the Project Explorer; closed it).
+Build (Project -> Clean, Build Debug, 11:02:35): 0 errors, 0 warnings, 875 ms. Include paths resolved to the clone
+  (-I"C:\Users\LENOVO\Documents\cortex-m33-bare-metal-mcxn236\source" + freertos/include + ARM_CM33_NTZ/non_secure) ->
+  .cproject's ${ProjName}/workspace_loc paths are location-independent. Link line: -nostdlib --gc-sections
+  --sort-section=alignment -T m33_scratch.ld -L .., objects port.o portasm.o list.o queue.o tasks.o
+  frdmmcxn236_m33_scratch.o startup_m33.o (same order as the working project).
+Result: FLASH 11192 B, RAMB 4840 B; text 11184 data 8 bss 4832 = image 8.1 (e344d44) exactly.
+  -> The public repo builds from a clean clone with no local files. P.7 CLOSED.
+Not flashed from the clone workspace. Next: switch back to the original workspace; 8.2 real bus (branch can-8.2)
+  when the bench is ready; P.6 resume/LinkedIn last.
+
+### 8.2 Part A — BeaglePlay bring-up + July Bus Off solved (TX/RX swap) — session 32, 2026-12-07 16:20 to 2026-12-08 13:03
+Breadboard audit (2026-12-07 18:41 -> 2026-12-08 09:20): MCP2562 VIO (pin 5) had only its capacitor (no supply) -> now mikroBUS
+  +3.3 V; a 9.91 kohm pull-up (3.3 V -> INT) with INT also tied to the USB-TTL GND removed with the INT wire; console GND
+  moved to the BeaglePlay UART header G; STBY (8) GND, VSS (2) GND, VDD (3) +5 V + cap, 120 ohm across pins 6-7.
+  Multimeter (unpowered): pin 1 - GND no beep, pin 5 - pin 3 no beep, pin 6 - pin 7 119 ohm.
+Console: PuTTY COM4 115200 8N1 (Session -> Connection type Serial was the missing setting). Poky 5.0.19, login root.
+A8 can0 at 500 kbit/s: ERROR-ACTIVE, berr 0/0. M_CAN timing: clock 80 MHz, brp 1 -> tq 12.5 ns; 1 + prop 69 + ph1 70 + ph2 20
+  = 160 tq = 2000 ns; sample point 140/160 = 0.875; sjw 10 tq = 125 ns (FRDM: 83.33 %, RJW 333 ns). restart-ms 0.
+A9 (BeaglePlay alone, cansend can0 321#AABBCCDD, wiring as July: mikroBUS TX -> MCP TXD pin 1, RX -> RXD pin 4):
+  predicted P1 ERROR-ACTIVE, P2 0, P3 1, P4 0, no reasons (lock flag: P1/P2 vs P3 contradiction, no addendum).
+  Measured: BUS-OFF, berr tx 248 rx 0, error-pass 1, bus-off 1, bus-errors 0 (berr-reporting off) = July result again.
+  Grade 1/4 (P3 1/2, P4 1/2 — right values, no reasons).
+A10 (no prediction sent -> ungraded): berr-reporting on + candump -e: every error = protocol-violation
+  {tx-dominant-bit-error} (controller drove dominant, read recessive) + lost-arbitration at bit 0; 12 bus errors,
+  13 arbit-lost, TX errors 25, error-pass 2, bus-off 2; tx 144 at the first printed frame -> 248 -> Bus Off.
+  Bit errors raise TEC by 8 even when error passive -> Bus Off. NO ack errors: the node never put SOF on the bus.
+  Cause (inference from July pad notes, confirmed by A11): pad 0x01d8 = MCAN0_TX = UART5_RXD (mikroBUS silkscreen "RX"),
+  pad 0x01dc = MCAN0_RX = UART5_TXD (silkscreen "TX") -> the July "straight-through" wiring put MCAN0_TX into the MCP2562
+  RXD OUTPUT and MCAN0_RX on its TXD input.
+A11 swap (2026-12-08 ~13:00): mikroBUS RX -> MCP2562 pin 1 TXD, TX -> pin 4 RXD. Same commands (no prediction -> ungraded).
+  Result: endless retries, every error = protocol-violation{{}{acknowledge-slot}} (ACK error), one per ~183 us
+  (~91.5 bit times per try; inference: frame to the ACK slot + passive error flag + delimiter + intermission + suspend
+  transmission), state ERROR-PASSIVE, berr tx 128 rx 0, error-pass 1, bus-off 0, bus-errors 548,927, TX errors 1,097,856.
+  -> A lone node with correct wiring stops at TEC 128 (Error Passive) and never goes Bus Off — the same behaviour RM p.2035
+  states for FlexCAN. OPEN QUESTION CLOSED: the July "alone -> Bus Off tx 248" was the TX/RX swap at the transceiver,
+  not the lone-node rule. The memory note "straight-through per schematic" was wrong; the pad note was right.
+  Still open: candump prints lost-arbitration at bit 0 after every error with no other node on the bus (driver/LEC
+  reporting artefact — inference, not studied). can0 left DOWN.
+Next: Part B (J13 pin 1 by multimeter), Part C (J13 2/4/3 -> MCP2562 7/6/2), then the R1-R8 issued 2026-12-03 10:00, build
+  from branch can-8.2, run.
+
+### 8.2 locked, measured + graded — REAL BUS PASS (FRDM J13 <-> BeaglePlay can0) — session 32, 2026-12-08 13:07 to 16:40
+Part B (13:53-14:26): J13 is a 2x2 header (schematic sheet 11, HDR 2X2: 1 2 / 3 4) — TUTOR CORRECTION: I first said
+  "4 pins in a row". Meter probes did not reach the FRDM header sockets (floating 0-0.16 V) -> male jumpers in GND/3V3
+  (3.29 V). J13 vs FRDM GND: pin 1 4.74 V (P5V0 via R182 0 ohm), pin 3 0 V, pins 2/4 2.36 V (idle CAN bias); first
+  reading "three pins 4.74 V" = jumper touching pin 1. On the board pins 1 and 3 are adjacent (square turned 90 deg).
+Part C: J13 2 -> MCP2562 7 (CANH), 4 -> 6 (CANL), 3 -> blue GND rail, 1 open. Unpowered: pins 6-7 = 61.2 ohm
+  (120 || 124 = 60.8) -> both terminations on the bus.
+R1-R8 locked 15:53 (lock flags R1, R3, R5, R7 (ID vs own reason, DLC vs command), R8 (two values, vs A11, placeholder
+  source); no addendum).
+Build (16:04, branch can-8.2 8a1dc69, .c 31add7ec...): 0 errors / 0 warnings; FLASH 11224 B, RAMB 4844 B;
+  text 11216 data 8 bss 4836 (+32 / 0 / +4 vs 8.1).
+Debug: FRDM moved to another USB port -> "LinkServer not found / No probes found" (Windows showed only COM4) -> back
+  to the original cable/port -> OK. BeaglePlay: can0 500 kbit/s, berr-reporting off, candump -t d can0 &.
+  Stop at main 669 (8.2 lines). bp 2 = .c 663 at 0x2496; bp 3 = .c 659 at 0x2470.
+First halt (bp 2): g_can_tx 1, g_can_tx_ok 1, g_can_timeout 0, g_can_cyc 11200 (CS write -> IFLAG1 bit 0 on the real bus;
+  8.1 loopback to bit 1: 11278), g_can_ecr 0, g_can_tx_cs 0x0848_02F7 (INACTIVE, SRR 1, DLC 8, ts 0x02F7), g_can_iflag 0x1,
+  g_assert_line 0, g_cfsr 0. The seq-0 candump line was lost (PuTTY reconnected after a USB move).
+Free run (bp 2 disabled, bp 3 armed): candump "can0  123   [8]  11 22 33 44 00 00 00 DF" ... "00 00 01 19" every
+  498.8 ms (BeaglePlay clock; vTaskDelay(500) + loop work > 500 ms -> FRDM FRO ~0.25 % fast — inference), no gaps,
+  seq 0x100 = 00 00 01 00 (bytes 4-7 big-endian). BeaglePlay cansend can0 321#AABBCCDD -> halt at 659: g_can_rx 1,
+  g_can_rx_cs 0x0204_586D (FULL, SRR 0, IDE 0, RTR 0, DLC 4, ts 0x586D), g_can_rx_id 0x0C84_0000 (0x321 << 18),
+  g_can_rx_d0 0xAABB_CCDD, g_can_rx_ovr 0.
+Freeze test (FRDM halted at 659): cansend can0 321#11 -> BeaglePlay ERROR-PASSIVE, berr tx 128, TX packets 1 (frame not
+  delivered) -> a GDB halt freezes FlexCAN (FRZ 1, RM p.1966): no ACK while halted. OPEN QUESTION CLOSED.
+  continue from 659 only reached 663 in the same pass (tutor procedure slip: no time to receive); one more continue
+  (full loop): g_can_rx 2, g_can_rx_cs 0x0201_F195 (FULL, DLC 1, ts 0xF195), g_can_rx_d0 0x1100_0000; BeaglePlay TX
+  packets 2, berr tx 127, state ERROR-WARNING, RX packets 283 -> the retried frame was delivered as soon as the FRDM
+  resumed.
+Grades: R1 0 (no prediction where the log gave a base) · R2 1 · R3 0 (11278 copied from the 8.1 RX-flag context; 11200)
+  · R4 1 · R5 0 (value written, not after TX; 8.1 logged 0x0848_02F7) · R6 1 (format + bytes; seq-0 line itself not
+  captured, byte order confirmed by 00 00 01 00) · R7 1/2 (rx 1, FULL, d0 right; DLC 8 vs 4, ID 0x048C_0000 vs 0x0C84_0000)
+  · R8 1/2 (ERROR-PASSIVE right; tx 136 vs 128 — A11 had measured the 128 stop). Total 4/8; every miss was lock-flagged.
+8.2 PASS: two-node CAN at 500 kbit/s between FlexCAN1 (FRDM, SP 83.33 %) and M_CAN (BeaglePlay, SP 87.5 %), both
+  directions, ECR 0 on the FRDM, no FRDM errors over ~281 frames.
+
+### 8.2 docs: README, docs/phase-8.md, drills H6/H7, Field Guide — session 32, 2026-12-08 16:47
+After the merge (9f0a31a) and the log commit (029bd80, 413 headings) + tag phase-8.2 -> 8a1dc69 (user, 16:47, clean):
+  README.md 82 lines sha256 ee13167a... (row 8: real two-node bus result, Freeze-on-halt, July cause; Build and run =
+    image 8.2: FLASH 11224 B, RAMB 4844 B, J13 pins, needs a second node to ACK; tag row phase-8.2 = current main code;
+    48 interview questions);
+  docs/phase-8.md 138 lines sha256 3f0ef596... (Tag 8.2 line; intro; section 6 July Bus Off = TX/RX swap; section 7 =
+    8.2 measured: bench, J13 2x2, 61.2 ohm, frames both ways, 11,200 cycles, BeaglePlay timing, Freeze test; open items;
+    scores 8.2 predictions 4/8);
+  docs/interview_drills.md 530 lines sha256 4a43c9f2... (H6 updated with the 8.2 result; NEW H7 "lone node went Bus Off —
+    how did you find the cause" -> 48 questions).
+Field Guide doc 8724fa96 rev 76 -> 78 (direct edits): lone-node paragraph (July cause found), "8.2: the real bus works" +
+  "A debugger halt freezes FlexCAN on a live bus" paragraphs, Phase 8 numbers +2 rows, Phase 8 open list rewritten
+  (238 cycles, 498.8 ms, lost-arbitration reporting, 8.3), self-test line "8.2 Q 1.85/3 + predictions 4/8 (real bus PASS)".
+PHASE 8 COMPLETE (8.0, 8.1 loopback, 8.2 real bus). Remaining: P.6 resume/LinkedIn (one pass, final numbers); 8.3 optional.
+
+### Session 32 end — 2026-12-08 17:09
+User asked to continue in a new chat ("This has been too long"). Continuation prompt session 33 issued with the
+  session-33 learning_log.md (= GitHub 47d4b86, 414 headings, + this block and the summary -> 416).
+State: GitHub main 47d4b86 clean (414 headings); branch can-8.2 8a1dc69 merged into main by 9f0a31a; tags phase-4 ...
+  phase-8, phase-8.2 (-> 8a1dc69). Image in flash = 8.2 (main .c 730 lines, sha256 31add7ec..., md5 12b1277d...); last
+  launch halted at .c 663 (bp 2) -> user to Terminate (confirm at intake). BeaglePlay can0 left UP with candump in the
+  background; shutdown advised: ip link set can0 down, sync, unplug USB-C. Bench wiring kept: J13 2/4/3 -> MCP2562 7/6/2,
+  mikroBUS RX -> MCP2562 TXD (pin 1), TX -> RXD (pin 4), VIO pin 5 -> +3.3 V, STBY GND, 120 ohm across 6-7.
+  Bench Map v298; Field Guide rev 78 "Phases 0-8". Clone folder ~/Documents/cortex-m33-bare-metal-mcxn236 and workspace
+  ws_fresh may be deleted (not part of the project).
+Owed at intake: replace learning_log.md with the session-33 file and commit "log: session 32 end + summary" (expect 416).
+Next: P.6 resume + LinkedIn (one pass, final numbers) — user attaches the resume and the LinkedIn About/Experience text.
+
+### Session 32 summary (2026-12-02 16:31 -> 2026-12-08 17:09; details in the blocks above)
+Intake clean (403 headings, all md5s, GitHub 0186dcf). Decision A (8.2 now, cutoff 3 Dec 12:00) on the tutor's
+  recommendation; 8.2 .c drafted (730 lines) + clang trial build; 8.2 Q1-Q3 1.85/3 (quotes from another FlexCAN manual,
+  decoded the 8.1 CTRL1 word; tutor correction: RJW absorbs drift, not a sample-point difference). Cutoff passed with the
+  BeaglePlay not up -> option B: 8.2 parked on branch can-8.2; Phase 8 self-test 1.55/3; Field Guide Phases 0-8 (rev 76).
+  Re-plan (user): resume/LinkedIn moved to the very end; rest day 5 Dec, travel 6 Dec. P.7: docs/phase-7.md, phase-8.md,
+  drill groups G/H (47 Qs), README, tags phase-7/8 (ebfacb6); fresh-clone build PASS 7 Dec (= image 8.1 exactly).
+  8.2 Part A (7-8 Dec): breadboard audit (VIO unpowered, stray INT pull-up, console GND) fixed; BeaglePlay alone still
+  Bus Off tx 248 (A9 1/4); candump -e showed tx-dominant-bit-error at bit 0 -> TX/RX swapped at the MCP2562 -> after the
+  swap: ACK errors only, Error Passive tx 128, never Bus Off -> July question CLOSED. Part B: J13 = 2x2 header (tutor
+  correction: "4 pins in a row"), meter via jumpers; Part C: 61.2 ohm bus. 8.2 run: build text 11216, frames both ways,
+  ECR 0, TX flag 11,200 cycles, Freeze-on-halt CONFIRMED (BeaglePlay Error Passive while the FRDM was halted, delivered
+  on resume); predictions 4/8 (every miss lock-flagged). Merged to main, tag phase-8.2, docs + drills H6/H7 (48 Qs) +
+  Field Guide rev 78. PHASE 8 COMPLETE. Tutor slips: J13 shape; 8.2 step 7 continue from 659 ended in the same pass;
+  Q2 RJW framing. Process slips (user): commands run in the clone folder (push rejected, undone); FRDM on another USB port
+  -> probe not found; A10/A11 run without predictions. Commits 3298283, 2e3392e, 699c976, f0d5a34, 8a1dc69 (branch),
+  1f5e95d, ebfacb6, c864982, 687a717, 9f0a31a, 029bd80, 47d4b86. Bench Map v287 -> v298.
 
 ### Session 33 intake (2026-12-08 17:25)
 Log: learning_log.md 6,098 lines, LF only, newline at EOF, sha256 70961a52ea4a0d48db63c227ce2032213f1992618bd72adc29a360c154cd3dd1,
@@ -5638,3 +6112,13 @@ GitHub: HEAD = origin/main 47d4b86, 414 headings; branch can-8.2 8a1dc69 still o
   Owed: commit "log: session 32 end + summary" (expect 416), then this block (expect 417).
 Bench Map v299 -> v300 (intake result). Open: debug session Terminated?, Breakpoints view empty?, BeaglePlay shut down?;
   P.6 inputs (current resume + LinkedIn About/Experience text).
+
+### Log repair — session 33, 2026-12-08 18:07
+At intake, cp ~/Documents/learning_log.md copied an OLD file (the session-31 log: sha256 a92ca20d..., 394 headings) over the
+  repo log; the sha256 check printed a92ca20d... (expected 70961a52...) and the count 394 (expected 416), but the commit ran
+  anyway: 1ddc7b2 "log: session 32 end + summary" (443 deletions) + 2b1db67 "log: session 33 intake" (+16) were pushed.
+  GitHub's log was truncated to 395 headings between those commits and this repair.
+Repair: the tutor rebuilt the full file = the session-33 attachment (70961a52..., 416) + the session-33 intake block + this
+  block -> 418 headings; committed as a new commit (pushed history not rewritten).
+Lesson: when a hash or count check does not match, STOP before git commit. Give every downloaded log a session-specific name
+  (Documents already holds older learning_log.md copies).
