@@ -6122,3 +6122,45 @@ Repair: the tutor rebuilt the full file = the session-33 attachment (70961a52...
   block -> 418 headings; committed as a new commit (pushed history not rewritten).
 Lesson: when a hash or count check does not match, STOP before git commit. Give every downloaded log a session-specific name
   (Documents already holds older learning_log.md copies).
+
+### P.6 resume + LinkedIn CLOSED — session 33, 2026-12-09 13:10 to 2026-12-10 12:27
+Inputs: current resume (Mohammed_Hafiz_Resume.docx), LinkedIn headline/About, old pre-Transight resume (reference only).
+Working doc: "Resume and LinkedIn — Mohammed Hafiz (P.6)" (Claude Docs, https://claude.ai/artifact/P9eQ16SBeaTDg7mGkDpRnk).
+Corrections to the old resume (user-confirmed): experience 3.5+ years (not 4); CAN at Transight only on the modem side
+  (EC200U frames -> JSON), no bus/controller claim; eSIM work owned (AT handling, failover, SIM lock, EC200U integration);
+  RA2L1-EC200U link = existing company UART frame protocol (used, not designed); FOTA extended + post-restart crash fixes
+  (not written from scratch); TLS = server verification only; railway client unnamed; security-gateway and keyword-spotting
+  projects dropped; BeaglePlay kept as the Yocto CAN bring-up only (GPIO driver unfinished, left out); M.Tech 2012-2014;
+  "Earlier: GIS and research roles, 2014-2018" (generic); Aug 2018 - Oct 2022 not on the resume (spoken answer prepared).
+Every project number traced to the repo docs / log (70 / 250 cycles, 19200 8E1, 90.6 us, 7.8 vs 188.0 ms, 500 kbit/s 12 Tq
+  83.33 %, ~280 frames ECR 0, 48 drills).
+Deliverable: Mohammed_Hafiz_Resume.docx / .pdf built on the user's own Word template (2 pages, single column, no tables,
+  text boxes or headers; pdftotext order checked; metadata title/author set). India-only: Germany version removed from the
+  doc (recoverable from its history), Bengaluru dropped from the resume at the user's request; "Available immediately".
+LinkedIn: new headline (+ FOTA), About, Transight entry, Featured + Projects entry for the repo; upload steps given.
+Next: interview prep, one topic per session (story; Transight deep-dive; Cortex-M/FreeRTOS drills; CAN + Modbus/RS-485;
+  Embedded Linux refresher; IIoT/MQTT/TLS; behavioural + mock).
+
+### Session 33 end — 2026-12-10 13:17
+User asked to continue in a new chat ("This has been too long"). Continuation prompt session 34 issued with learning_log_s34.md
+  (= GitHub d9d786f, 418 headings, + P.6 closed block + this block + the summary -> 421). The file has a session-specific name
+  because ~/Documents holds older learning_log.md copies (cause of the 8 Dec slip).
+State: GitHub main d9d786f clean (418 headings) unless the user already appended the P.6 block (then 419). Image 8.2 in flash, debug
+  session Terminated, Breakpoints view empty, BeaglePlay shut down (user, 8 Dec 18:10). No source change in session 33.
+Career deliverables: Mohammed_Hafiz_Resume.docx / .pdf (India, 2 pages, ATS-checked, built on the user's template); LinkedIn
+  headline/About/Transight/Featured text in the doc "Resume and LinkedIn — Mohammed Hafiz (P.6)"
+  (https://claude.ai/artifact/P9eQ16SBeaTDg7mGkDpRnk). Bench Map v303.
+Interview prep started: resume-driven technical questions, area 1 (Transight send path), question 1 issued, no answer yet.
+Owed at intake: cp ~/Documents/learning_log_s34.md learning_log.md, check sha256 + 421, commit "log: P.6 closed + session 33 end + summary".
+
+### Session 33 summary (2026-12-08 17:25 -> 2026-12-10 13:17; details in the blocks above)
+Intake clean (416 headings, all md5s, GitHub 47d4b86, tags). Log slip: cp ~/Documents/learning_log.md copied an OLD session-31 log
+  (a92ca20d..., 394); the hash/count mismatch was printed but the commits ran and were pushed (1ddc7b2, 2b1db67) -> repaired with a
+  full rebuilt file (d9d786f, 418, sha256 1baeba02...). Tutor slip: expected "+459" insertions, real 484. Bench closed (Terminated,
+  BP empty, BeaglePlay off). Plain-words recap of Phases 0-8 + bench diagram; why stop at 8.2; CAN interview gaps (arbitration,
+  error types, interrupts, CAN FD, CANopen/J1939); BeaglePlay side = SocketCAN commands, no code. Past chats found: ESP32 MQTT
+  (PubSubClient, HiveMQ public 1883, then HiveMQ Cloud TLS 8883 with setInsecure() — cert verification never fixed).
+  P.6: resume + LinkedIn rebuilt with the user's facts (3.5+ yrs; CAN only modem-side at Transight; eSIM owned; FOTA extended;
+  railway client unnamed; gateway + KWS projects dropped; BeaglePlay = Yocto CAN bring-up; Earlier GIS line; gap off the resume,
+  spoken answer drafted); India only (Germany removed); Bengaluru dropped; ATS check. User chose resume-driven technical prep
+  before general prep. Commits 1ddc7b2, 2b1db67, d9d786f. Bench Map v299 -> v303.
