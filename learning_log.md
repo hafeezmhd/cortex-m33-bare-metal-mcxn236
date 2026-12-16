@@ -6164,3 +6164,14 @@ Intake clean (416 headings, all md5s, GitHub 47d4b86, tags). Log slip: cp ~/Docu
   railway client unnamed; gateway + KWS projects dropped; BeaglePlay = Yocto CAN bring-up; Earlier GIS line; gap off the resume,
   spoken answer drafted); India only (Germany removed); Bengaluru dropped; ATS check. User chose resume-driven technical prep
   before general prep. Commits 1ddc7b2, 2b1db67, d9d786f. Bench Map v299 -> v303.
+
+### Session 34 intake (2026-12-10 13:55 -> commit 2026-12-12 11:13)
+learning_log_s34.md: 6,166 lines, LF, newline at EOF, sha256 2f4d21c2... / md5 6c27da6e...; 421 headings at column 1, no
+  duplicates; "^### Session 33" 3 (summary last, once), "^### P.6" 1, "^### Log repair" 2; first 6,124 lines = GitHub d9d786f
+  (418, sha256 1baeba02..., tutor clone). The second attachment learning_log.md = the d9d786f copy (not used).
+Sources = image 8.2: .c 730 12b1277d..., .S 150 80597389..., .ld 45 83f60f7f..., FreeRTOSConfig.h 84 7d9e1b3f...; tags
+  phase-4 ... phase-8.2 on GitHub.
+User (Git Bash, project root, main): cp learning_log_s34.md -> sha256 2f4d21c2... and 421 checked BEFORE the commit ->
+  a5770ce "log: P.6 closed + session 33 end + summary" (+42 = 6,166 - 6,124), pushed, status clean. Session-33 lesson applied.
+Bench Map v305. Interview prep area 1 (Transight send path) Q1 re-asked: "Walk me through how one GPS record goes from your
+  device to the server."
