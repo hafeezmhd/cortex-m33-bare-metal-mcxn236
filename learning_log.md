@@ -6175,3 +6175,52 @@ User (Git Bash, project root, main): cp learning_log_s34.md -> sha256 2f4d21c2..
   a5770ce "log: P.6 closed + session 33 end + summary" (+42 = 6,166 - 6,124), pushed, status clean. Session-33 lesson applied.
 Bench Map v305. Interview prep area 1 (Transight send path) Q1 re-asked: "Walk me through how one GPS record goes from your
   device to the server."
+
+### Interview prep area 1 (Transight send path) — session 34, 2026-12-17 11:07 to 17:15
+Revision sheet: Claude Docs doc "Interview revision sheet — Mohammed Hafiz" (https://claude.ai/artifact/17eN9rcqhEDYpvBM2BJYee),
+  one section per area; area 1 complete, Q1–Q4 + Q6 agreed, Q5 (TLS) folded into Q1/Q2/Q6.
+Facts confirmed by the user (new truth constraints): GPS = separate Quectel L89 GNSS -> UART -> EC200U (spare UART; one UART
+  is debug); RA2L1 restarts the whole device if it hangs (plus PWRKEY power-on, spare GPIOs, work split); railway upload hourly
+  ("ping"), other trackers continuous; railway firmware = variant of the legacy app, JSON built on the device in the railway's
+  format, NO batch packets; protocol per client: railway MQTTS, a state pollution-control board HTTPS with no certificate
+  (client stated it), most products plain HTTP/TCP, rarely MQTT; railway MQTTS = MUTUAL TLS, written by the user (colleagues
+  made small changes later); store-and-forward + PPFS + SPI flash driver pre-existing (not his code); history erased only after
+  the server acknowledgment; LIFO default (customers want the current position), FIFO per client.
+Source files read by the tutor (company code, copyright Transight; nothing copied into the sheet or the repo): legacy app
+  (JSON on device, batch <= 10, history saved last-to-first), new packet-sender task (per-destination format: ASCII for
+  government/emergency, binary for others; peek-then-delete after ACK; PPFS partitions by packet class with per-destination
+  read positions), railway MQTT client (connect-publish-disconnect per send, QoS 1, keep-alive 60 s, packet timeout 10 s,
+  3 retries, persistent session, no LWT, SNI on; downlink commands -> IPC to RA2L1: NavIC on/off, eSIM profile switch, FOTA URL).
+Corrections to earlier claims: "real time" -> hourly for railway; "Winbond APIs" -> in-house SPI flash driver; "3 partitions per
+  server" -> partitions per packet class; "server verification only" -> mutual TLS (resume understates it).
+Improvement points (user's own code): TLS ignores not-trusted/expired/future certificate errors (likely clock at boot); failed
+  publish freed without retry and result flag read before the callback; keys compiled into firmware.
+Security note: the MQTT file contained real private keys and certificates; tutor quoted none; user advised not to share it,
+  to delete the upload/chat when done, and that rotating leaked keys is standard practice (his call to tell Transight).
+Privacy: a real server-side packet (IMEI, vehicle number, phone number) was pasted; kept out of the sheet.
+Owed: resume TLS line -> mutual TLS (resume doc P9eQ16SBeaTDg7mGkDpRnk), on the user's go. Next: area 2 (eSIM, AT, failover, SIM lock).
+
+### Session 34 end — 2026-12-18 10:57
+User asked to continue in a new chat ("This has been too long"). Continuation prompt session 35 issued with learning_log_s35.md
+  (= GitHub 5d88740, 422 headings, + the area-1 block + this block + the summary -> 425).
+State: GitHub main 5d88740 "log: session 34 intake" (422) clean; the area-1 block (s34_area1.md) was issued but not yet committed
+  -> it is inside learning_log_s35.md. Image 8.2 still in flash; no source or board change in session 34. Bench Map v306.
+Career documents: revision sheet "Interview revision sheet — Mohammed Hafiz" (https://claude.ai/artifact/17eN9rcqhEDYpvBM2BJYee,
+  doc id 00ed7d4b-a33f-4933-8f15-b6545c2da1cb, body node 86790746-c13d): area 1 complete, areas 2–9 pending blocks. Resume doc
+  (https://claude.ai/artifact/P9eQ16SBeaTDg7mGkDpRnk): TLS wording changed to mutual TLS (resume bullet + LinkedIn entry),
+  2026-12-17 18:48; the user still has to carry the change into his .docx/.pdf and live LinkedIn.
+Owed at intake: cp ~/Documents/learning_log_s35.md learning_log.md, check sha256 + 425, commit "log: session 34 area 1 + end + summary".
+
+### Session 34 summary (2026-12-10 13:55 -> 2026-12-18 10:57; details in the blocks above)
+Intake clean (421, all md5s, GitHub d9d786f); intake commits a5770ce (421) and 5d88740 (422) — hash and count checked BEFORE each
+  commit (session-33 lesson applied). Break 12–16 Dec (personal). Interview prep area 1 (Transight send path) done on 17 Dec:
+  Q1 walk-through (first attempt ~25 s, no names, no ownership, "real time" risk) -> agreed 7-point answer; follow-up why an MCU
+  (PWRKEY power-on, whole-device restart on hang, work split, spare GPIOs) and why the L89 goes to the EC200U (spare UART); Q2
+  MQTTS vs HTTPS = client-specific; Q3 store-and-forward (live packets in RAM, history in SPI flash under PPFS, erase only after
+  ACK, LIFO default) scoped to standard trackers — railway had no batch packets; Q4 packet content and why JSON (a real server
+  packet checked: 272 chars, 54 fields, XOR checksum incl. '$' = 0x6D, ~8 s fix-to-server); Q6 MQTT from the source: connect per
+  send, QoS 1, keep-alive 60 s, persistent session, no LWT, mutual TLS written by the user, downlink commands -> IPC (NavIC,
+  eSIM profile switch, FOTA URL); improvement points (TLS ignores not-trusted/expired/future, publish failure not retried, keys
+  compiled in). Company source files shared by the user (legacy app, packet-sender task, railway MQTT client) — copyright
+  Transight, one with real private keys: nothing quoted or copied; user advised. Resume TLS line -> mutual TLS. Commits a5770ce,
+  5d88740. Bench Map v305 -> v306.
