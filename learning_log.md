@@ -6224,3 +6224,45 @@ Intake clean (421, all md5s, GitHub d9d786f); intake commits a5770ce (421) and 5
   compiled in). Company source files shared by the user (legacy app, packet-sender task, railway MQTT client) — copyright
   Transight, one with real private keys: nothing quoted or copied; user advised. Resume TLS line -> mutual TLS. Commits a5770ce,
   5d88740. Bench Map v305 -> v306.
+
+### Session 35 intake
+
+- Date: 2026-12-18 to 2026-12-22.
+- learning_log_s35.md verified: sha256 bffbb68bc0f93ad46039ee194669df7a9843e7200d267d35ade8f750eac48e69, 6,226 lines, 425 "###" headings, 0 duplicates, 0 CR, newline at EOF. First 6,177 lines match GitHub 5d88740.
+- Owed commit done by Hafiz: fe89f14 "log: session 34 area 1 + end + summary". GitHub copy re-checked after the commit: 425 headings, sha256 bffbb68b..., PASS.
+- Lesson repeated: paste the sha256 and grep checks BEFORE committing, not after.
+- Sources verified unchanged: frdmmcxn236_m33_scratch.c (730 lines), startup_m33.S (150), m33_scratch.ld, FreeRTOSConfig.h (84), core_cm33_sdk26.6.h (3245).
+- Resume and LinkedIn: mutual TLS wording for the railway MQTTS link carried into the resume PDF and LinkedIn; both checked (PDF stays 2 pages; LinkedIn description 1,588 characters).
+- Revision sheet: truth rule now allows "mutual TLS" for the railway link; Q1 "words to avoid" no longer lists it.
+- Resume doc: SIM lock is now described as a firmware lock that detects a replaced eSIM chip by its ICCID and suspends service (not "hardware"). Still owed by Hafiz: carry that bullet into the .docx/PDF (keep 2 pages) and LinkedIn.
+
+### Interview prep area 2
+
+Area 2 (eSIM, AT commands, failover, SIM lock) is complete: Q1-Q6 agreed and recorded in the revision sheet, 21-22 Dec 2026.
+
+- Q1 What the eSIM work was: plastic SIM replaced by multi-profile eSIM; cellular state machine for registration, profile switching and vendor swap/revert; firmware SIM lock.
+- Q2 How AT commands were driven: OpenCPU RIL calls on the 2G MC20/M66 (separate cellular task with a message loop), QuecOpen APIs plus a raw-AT wrapper on the 4G EC200U; sequences first tested by hand in QCOM with a tester, then wrapped into per-activity functions.
+- Q3 Failover: a switch is triggered after about 5 minutes unregistered (configurable) or repeated send failures; switching only between the two enabled profiles; sending paused during a switch; data kept by store-and-forward in flash meanwhile. Known gap: if both networks are weak it keeps switching every 5 minutes; a longer back-off would have been better. Forced switch available over server, SMS and UART (written by Hafiz).
+- Q4 SIM lock: ICCIDs learned on first boot; with the lock on, a non-matching ICCID turns off the subscription, which stops the government-server route an AIS-140 device needs. Unlock by command restores the apps, saves config, restarts, and re-maps flash partitions. Off on most devices; enabled by FOTA for troublesome clients.
+- Q5 MC20/M66 to EC200U: same menu path, different STK commands (raw toolkit responses vs AT+QSTKGI / AT+QSTKRSP); STK-enable check added at start-up; profile recognised by ICCID prefix instead of SPN (SPN unreliable on 4G, found by trial); landed-profile check lost in the port. EC200U-CN for AIS-140 in India, EU for clients abroad (Omantel, Ncell planned).
+- Q6 Bug story: vendor's STK sequence gave a network AT error and no profile change; found by two people trying orderings in QCOM; cause was step order; confirmed manually on four devices, then in automatic firmware switching on the same four; caught before release.
+
+Corrections made during the area (Hafiz's first answers vs the code):
+- "Threshold 12": the failover trigger is a 300 s timeout; 12 is 12 x 5 s in the first-boot ICCID collection.
+- "Restarting with CFUN is the switch": the STK sequence is the switch; CFUN is the modem refresh after it.
+- "Jumps to the third profile": it switches between the two enabled profiles.
+- "Hardware SIM lock": it is a firmware lock.
+- "If none of the CCIDs match, run the collection state machine": that runs when the stored list is incomplete (first boot).
+- "The STK sequence is the same on both platforms": the menu path is the same; the commands differ.
+
+Improvement points to name if asked "what would you change?" (found on code review, not hit in the field):
+- The SIM-lock ICCID check joins three "not equal" tests with OR, so with the lock on a genuine chip also fails; it should be "matches none".
+- The first-boot wait stores whatever ICCID is active even if the switch failed; learn ICCIDs at the factory or bench instead.
+- An operator check compares strings with == (pointers, not text).
+- The EC200U port drops the landed-profile check and some per-command result checks.
+- The unlock path does not directly restore the tracking app's mode.
+- Back-off when both networks are weak, instead of switching every 5 minutes.
+
+Security note: Hafiz shared company source files to settle facts. Only what each question needed was read; no company code, keys, server addresses or personal data were copied into the sheet, resume doc, this log or the repo. The railway client stays unnamed.
+
+Next: Area 3, one question at a time.
